@@ -29,7 +29,7 @@ const REPO = (() => {
     const owner = h.split('.')[0];
     return { owner, repo: location.pathname.split('/')[1] || h };
   }
-  return { owner: 'wlsgur11', repo: 'pnu-food-map' }; // 로컬 미리보기용
+  return { owner: 'wlsgur11', repo: 'pnu-food-map' }; // wlsgur11.dev 커스텀 도메인, 로컬 미리보기
 })();
 const API = `https://api.github.com/repos/${REPO.owner}/${REPO.repo}/contents/data/places.json`;
 const POLL_MS = 20000;
