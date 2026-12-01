@@ -630,7 +630,7 @@ function addBuildings() { // 3MB 라 첫 화면을 안 붙잡게 따로 늦게 �
   map.addLayer({
     id: 'pub-3d', type: 'fill-extrusion', source: 'pub3d', minzoom: 14, layout: { visibility: 'none' },
     paint: {
-      'fill-extrusion-color': ['match', ['get', 'cat'], ...CATS.flatMap(c => [c.k, c.c]), '#999'],
+      'fill-extrusion-color': '#7a818c', // 주변 가게 = 회색 (색의 뜻은 style.css 맨 위)
       'fill-extrusion-base': grow(['get', 'lo']), 'fill-extrusion-height': grow(['get', 'hi']), 'fill-extrusion-opacity': .95,
     },
   }, 'bld-3d'); // 건물보다 먼저 그려서, 반투명 건물 벽 너머로 층 블록이 비쳐 보임
@@ -648,7 +648,7 @@ function setupLayers() {
   map.addLayer({
     id: 'pub-dot', type: 'circle', source: 'pub',
     paint: {
-      'circle-color': ['match', ['get', 'cat'], ...CATS.flatMap(c => [c.k, c.c]), '#999'],
+      'circle-color': '#6f7580', // 주변 가게 = 회색. 분류는 색 대신 칩과 호버 카드로
       'circle-radius': ['interpolate', ['linear'], ['zoom'], 14, 2.2, 16, 3.6, 18, 6.5],
       'circle-stroke-color': '#fff',
       'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 14, .4, 18, 1.5],
