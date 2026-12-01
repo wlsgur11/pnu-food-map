@@ -23,7 +23,7 @@
       <div><dt>가봄</dt><dd id="k-done">0</dd></div>
       <div><dt>가볼 곳</dt><dd id="k-want">0</dd></div>
       <div><dt>주변 가게</dt><dd id="k-pub">0</dd></div>
-      <div class="live" id="live" title="20초마다 새 기록 확인"><dt>동기화</dt><dd id="k-live">보기 전용</dd></div>
+      <div class="live" id="live" title="친구가 저장하면 바로 반영"><dt>동기화</dt><dd id="k-live">연결 중</dd></div>
     </dl>
   </header>
   <section class="view" id="view" aria-live="polite"></section>
@@ -32,6 +32,7 @@
 <p class="toast" id="toast" role="status"></p>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

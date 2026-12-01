@@ -3,19 +3,27 @@
 부산대역 ~ 장전역 맛집 지도. 둘이 기록하고, 공공데이터는 보조로 깔림.
 
 - 지도: MapLibre + OpenFreeMap (키 필요 없음)
-- 우리 기록: `data/places.json`. 페이지에서 저장하면 GitHub API 로 바로 커밋됨
-- 실시간: 연결한 상태면 20초마다 다시 읽어서 친구가 저장한 것 반영
-- 주변 가게: `data/public.json`. 소상공인시장진흥공단 상가(상권)정보 (공공데이터포털, 2026.09 기준)
+- 우리 기록: Supabase. 보기는 누구나, 추가/수정은 공유 암호. 친구가 저장하면 바로 반영(실시간 구독)
+- 가게 상세: 카카오맵 장소 페이지(별점, 후기, 사진)를 패널 안에 띄움. 네이버지도는 외부 삽입을 막아서 링크만
+- 주변 가게: `data/public.json` (공공데이터포털)
+  - 소상공인시장진흥공단 상가(상권)정보 2026.09
+  - 부산광역시 음식점 위생등급 지정업소 2026.06
+  - 부산교통공사 역주변 음식점 2022 (출구 번호, 대표 메뉴)
 
 ## 처음 한 번
 
-1. 레포 Settings > Pages > Branch `main` / `/ (root)` 저장
-2. 친구를 Settings > Collaborators 에 초대
-3. 각자 토큰 만들기: https://github.com/settings/personal-access-tokens/new
-   - Resource owner: 레포 주인 계정
-   - Repository access: Only select repositories > 이 레포
-   - Permissions: Contents > Read and write
-4. 사이트 열고 `연결` 버튼에 토큰 붙여넣기 (토큰은 각자 브라우저에만 저장)
+### Supabase
+1. https://supabase.com 에서 새 프로젝트 (Region: Northeast Asia (Seoul))
+2. SQL Editor 에 `supabase/schema.sql` 붙여넣기, 맨 아래 `여기에-공유-암호` 를 바꾸고 Run
+3. Project Settings > API 에서 Project URL, anon(publishable) key 복사해서 `app.js` 맨 위 `SUPABASE_URL`, `SUPABASE_KEY` 에 넣기
+
+암호 바꾸기: SQL Editor 에서 맨 아래 insert 문만 새 암호로 다시 실행
+
+### 카카오
+1. https://developers.kakao.com > 내 애플리케이션 > 애플리케이션 추가
+2. 앱 설정 > 플랫폼 > Web 사이트 도메인: `https://wlsgur11.dev`, `http://localhost:8795`
+3. 제품 설정 > 카카오맵 사용 설정 ON
+4. 앱 키 > JavaScript 키를 `app.js` 맨 위 `KAKAO_KEY` 에 넣기
 
 ## 분류
 
@@ -23,8 +31,11 @@
 
 ## 공공데이터 새로 받기 (분기마다)
 
-1. https://www.data.go.kr/data/15083033/fileData.do 에서 zip 받기
-2. `python tools/build_public.py 받은파일.zip`
+1. 공공데이터포털에서 받기
+   - 상가정보 zip: https://www.data.go.kr/data/15083033/fileData.do
+   - 위생등급 csv: https://www.data.go.kr/data/15077429/fileData.do
+   - 역주변 음식점 csv: https://www.data.go.kr/data/15052631/fileData.do
+2. `python tools/build_public.py 상가정보.zip 위생등급.csv 역주변음식점.csv`
 3. 커밋, 푸시
 
 ## 로컬에서 보기

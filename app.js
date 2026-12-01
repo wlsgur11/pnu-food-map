@@ -1,7 +1,13 @@
 'use strict';
 /* 부산대 밥지도
-   - data/public.json : 공공데이터(소상공인 상가정보), 보조로 흐리게 표시
-   - data/places.json : 우리 둘이 남긴 기록. GitHub API 로 바로 커밋하고 20초마다 다시 읽음 */
+   - data/public.json : 공공데이터(소상공인 상가정보 + 위생등급 + 역주변 맛집). 보조로 흐리게 표시
+   - Supabase : 우리 둘 기록. 읽기는 누구나, 쓰기는 공유 암호(DB 함수가 확인). 실시간 구독
+   - 카카오 : 가게 상세에서 카카오맵 장소 페이지(별점, 후기, 사진)를 패널 안에 띄움 */
+
+// 셋 다 공개돼도 되는 키. Supabase 쓰기는 암호 함수로만, 카카오 키는 등록한 도메인에서만 동작
+const SUPABASE_URL = '';
+const SUPABASE_KEY = '';
+const KAKAO_KEY = '';
 
 const CATS = [
   { k: '한식', c: '#d4492f' },
@@ -22,17 +28,6 @@ const STATIONS = [
 const PRICES = ['~8천', '8천~1.2만', '1.2만~2만', '2만+'];
 const PARTY = ['2인', '3인', '둘 다 좋음'];
 const TAGS = ['2인분부터', '웨이팅', '좌석 넉넉', '가성비', '늦게까지', '포장'];
-
-const REPO = (() => {
-  const h = location.hostname;
-  if (h.endsWith('.github.io')) {
-    const owner = h.split('.')[0];
-    return { owner, repo: location.pathname.split('/')[1] || h };
-  }
-  return { owner: 'wlsgur11', repo: 'pnu-food-map' }; // wlsgur11.dev 커스텀 도메인, 로컬 미리보기
-})();
-const API = `https://api.github.com/repos/${REPO.owner}/${REPO.repo}/contents/data/places.json`;
-const POLL_MS = 20000;
 const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- 작은 도구 ---------- */
@@ -44,15 +39,13 @@ const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
   set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* 저장 불가 브라우저 */ } },
 };
-const b64e = s => { let b = ''; for (const x of new TextEncoder().encode(s)) b += String.fromCharCode(x); return btoa(b); };
-const b64d = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), c => c.charCodeAt(0)));
 
 function meters(a1, o1, a2, o2) {
   const r = Math.PI / 180;
   const x = Math.sin((a2 - a1) * r / 2) ** 2 + Math.cos(a1 * r) * Math.cos(a2 * r) * Math.sin((o2 - o1) * r / 2) ** 2;
   return 2 * 6371000 * Math.asin(Math.sqrt(x));
 }
-// ponytail: 직선거리 x1.3 을 분속 75m 로 나눈 어림값. 실제 길찾기 필요하면 카카오맵 링크로.
+// ponytail: 직선거리 x1.3 을 분속 75m 로 나눈 어림값. 실제 길찾기는 카카오맵에서
 function walk(p) {
   let best;
   for (const s of STATIONS) {
@@ -65,89 +58,140 @@ const avg = p => {
   const v = Object.values(p.ratings || {}).map(r => r.score).filter(Boolean);
   return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
 };
+const mean = a => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
 const keyOf = p => (p.pub ? 'pub:' + p.id : p.id);
 const squares = n => `<span class="sqs" aria-label="${n}점">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? 'f' : ''}"></i>`).join('')}</span>`;
-const kakao = p => `https://map.kakao.com/?q=${encodeURIComponent('장전동 ' + p.name)}`;
+const kakaoSearch = p => `https://map.kakao.com/?q=${encodeURIComponent('장전동 ' + p.name)}`;
 const naver = p => `https://map.naver.com/p/search/${encodeURIComponent('장전동 ' + p.name)}`;
+const normName = s => String(s).replace(/\(.*?\)|\[.*?\]/g, '').replace(/[\s\-_.,&]/g, '').toLowerCase();
 
 /* ---------- 상태 ---------- */
 const S = {
   places: [],
   pub: [],
+  pubById: new Map(),
+  links: new Map(), // 가게 ref -> 카카오 장소 id
   asOf: '',
   cats: new Set(),
   tab: 'ours',
   q: '',
   view: 'list',
+  sub: 'info',
   sel: null,
   draft: null,
-  token: store.get('gh_token'),
-  me: store.get('gh_login'),
+  pass: store.get('pass'),
+  who: store.get('who'),
+  live: 'off',
 };
 const claimed = () => new Set(S.places.map(p => p.publicId).filter(Boolean));
-const find = key => (key?.startsWith('pub:') ? S.pub.find(p => p.id === key.slice(4)) : S.places.find(p => p.id === key));
+const find = key => (key?.startsWith('pub:') ? S.pubById.get(key.slice(4)) : S.places.find(p => p.id === key));
 const match = p =>
   (!S.cats.size || S.cats.has(p.cat)) &&
   (!S.q || `${p.name} ${p.menu || ''} ${p.sub || ''}`.toLowerCase().includes(S.q.toLowerCase()));
 const byRank = (a, b) =>
   (a.status === 'want') - (b.status === 'want') || (avg(b) ?? 0) - (avg(a) ?? 0) || (b.updatedAt || '').localeCompare(a.updatedAt || '');
+const canWrite = () => !!(db && S.pass && S.who);
 
-/* ---------- GitHub ---------- */
-const gh = (url, opt = {}) =>
-  fetch(url, {
-    cache: 'no-store',
-    ...opt,
-    headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${S.token}`, 'X-GitHub-Api-Version': '2022-11-28', ...opt.headers },
-  });
+/* ---------- DB (Supabase) ---------- */
+const db = SUPABASE_URL && window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 
-let etag = null;
-async function pull() {
-  let list;
-  if (S.token) {
-    const r = await gh(`${API}?ref=main`, { headers: { Accept: 'application/vnd.github.raw+json', ...(etag ? { 'If-None-Match': etag } : {}) } });
-    if (r.status === 304) return;
-    if (r.status === 401) { toast('토큰이 만료됐거나 잘못됨. 설정에서 다시 연결', true); return; }
-    if (!r.ok) throw new Error(`읽기 실패 ${r.status}`);
-    etag = r.headers.get('ETag');
-    list = await r.json();
-  } else {
-    list = await (await fetch('data/places.json', { cache: 'no-store' })).json();
-  }
+async function load() {
+  if (!db) return;
+  const [p, r, l] = await Promise.all([
+    db.from('places').select('*'),
+    db.from('ratings').select('*'),
+    db.from('kakao_links').select('*'),
+  ]);
+  const err = p.error || r.error || l.error;
+  if (err) throw new Error(`DB 읽기 실패: ${err.message}`);
+  const rs = {};
+  for (const x of r.data) (rs[x.place_id] ??= {})[x.who] = { score: x.score, note: x.note, at: x.updated_at };
+  const list = p.data.map(x => ({
+    id: x.id, name: x.name, cat: x.cat, status: x.status, lat: x.lat, lng: x.lng,
+    addr: x.addr, menu: x.menu, price: x.price, party: x.party, tags: x.tags || [],
+    publicId: x.public_id, addedBy: x.added_by, updatedBy: x.updated_by, updatedAt: x.updated_at,
+    ratings: rs[x.id] || {},
+  }));
+  for (const x of l.data) S.links.set(x.ref, x.kakao_id);
   if (JSON.stringify(list) === JSON.stringify(S.places)) return;
   announce(S.places, list);
   S.places = list;
   refresh();
 }
 
-// 다른 사람이 바꾼 것만 알림. 내가 저장한 건 commit() 이 먼저 S.places 를 바꿔서 여기로 안 옴
+// 친구가 바꾼 것만 알림 (내 이름으로 저장된 건 조용히)
 let booted = false;
 function announce(before, after) {
   if (!booted) return;
   const old = new Map(before.map(p => [p.id, p]));
   for (const p of after) {
     const o = old.get(p.id);
-    if (!o) { toast(`${p.addedBy || '누군가'} 추가: ${p.name}`); freshIds.add(p.id); }
-    else if (o.updatedAt !== p.updatedAt) toast(`${p.updatedBy || '누군가'} 수정: ${p.name}`);
+    if (!o && p.addedBy !== S.who) { toast(`${p.addedBy || '누군가'} 추가: ${p.name}`); freshIds.add(p.id); }
+    else if (o && o.updatedAt !== p.updatedAt && p.updatedBy !== S.who) toast(`${p.updatedBy || '누군가'} 수정: ${p.name}`);
   }
 }
 
-async function commit(mutate, message) {
-  for (let i = 0; i < 3; i++) {
-    const r = await gh(`${API}?ref=main`);
-    if (r.status === 401) throw new Error('토큰이 만료됐거나 잘못됨');
-    if (!r.ok) throw new Error(`읽기 실패 ${r.status}`);
-    const f = await r.json();
-    const next = mutate(JSON.parse(b64d(f.content)));
-    const w = await gh(API, {
-      method: 'PUT',
-      body: JSON.stringify({ message, content: b64e(JSON.stringify(next, null, 2) + '\n'), sha: f.sha, branch: 'main' }),
+let reloadTimer;
+function subscribe() {
+  if (!db) return;
+  db.channel('matjip')
+    .on('postgres_changes', { event: '*', schema: 'public' }, () => {
+      clearTimeout(reloadTimer);
+      reloadTimer = setTimeout(() => load().catch(x => toast(x.message, true)), 250);
+    })
+    .subscribe(st => {
+      S.live = st === 'SUBSCRIBED' ? 'on' : 'off';
+      setLive();
+      if (st === 'SUBSCRIBED') load().catch(() => {}); // 끊겼다 붙으면 그사이 바뀐 것 다시 읽기
     });
-    if (w.ok) { etag = null; S.places = next; return next; }
-    if (w.status === 403 || w.status === 404) throw new Error('이 레포에 쓰기 권한 없음 (협업자 초대, 토큰 권한 확인)');
-    if (w.status !== 409 && w.status !== 422) throw new Error(`저장 실패 ${w.status}`);
-    // 409/422: 그사이 친구가 저장함. 새로 읽어서 다시 적용
+}
+
+async function rpc(fn, args) {
+  const { error } = await db.rpc(fn, { pass: S.pass, ...args });
+  if (!error) return;
+  if (error.code === '28P01' || /wrong password/.test(error.message)) {
+    S.pass = null; store.set('pass', null);
+    throw new Error('암호가 바뀌었거나 틀림. 연결 다시');
   }
-  throw new Error('동시에 저장돼서 실패. 다시 시도');
+  throw new Error(`저장 실패: ${error.message}`);
+}
+
+/* ---------- 카카오 ---------- */
+let kakaoReady = null;
+function kakaoPlaces() {
+  if (!KAKAO_KEY) return Promise.resolve(null);
+  kakaoReady ??= new Promise(res => {
+    const s = document.createElement('script');
+    s.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(KAKAO_KEY)}&libraries=services&autoload=false`;
+    s.onload = () => window.kakao.maps.load(() => res(new window.kakao.maps.services.Places()));
+    s.onerror = () => res(null);
+    document.head.append(s);
+  });
+  return kakaoReady;
+}
+
+// 이름이 겹치고 250m 안에 있는 카카오 장소 중 가장 가까운 곳
+function pickKakao(p, list) {
+  const n = normName(p.name);
+  return list
+    .map(k => ({ k, d: Number(k.distance) || meters(p.lat, p.lng, +k.y, +k.x), nm: normName(k.place_name) }))
+    .filter(x => x.d <= 250 && (x.nm.includes(n) || n.includes(x.nm) || (n.length >= 3 && x.nm.startsWith(n.slice(0, 3)))))
+    .sort((a, b) => a.d - b.d)[0]?.k || null;
+}
+
+async function kakaoIdFor(p) {
+  const refs = p.pub ? [p.id] : [p.id, p.publicId].filter(Boolean);
+  for (const r of refs) if (S.links.has(r)) return S.links.get(r);
+  const ps = await kakaoPlaces();
+  if (!ps) return null;
+  const { Status, SortBy } = window.kakao.maps.services;
+  const list = await new Promise(res =>
+    ps.keywordSearch(p.name, (d, st) => res(st === Status.OK ? d : []), { x: p.lng, y: p.lat, radius: 500, sort: SortBy.DISTANCE }));
+  const hit = pickKakao(p, list);
+  if (!hit) return null;
+  S.links.set(refs[0], hit.id);
+  if (canWrite()) rpc('link_kakao', { _ref: refs[0], _kakao_id: hit.id }).catch(() => {});
+  return hit.id;
 }
 
 /* ---------- 지도 ---------- */
@@ -208,7 +252,8 @@ map.on('style.load', () => {
   });
 });
 
-const mapReady = new Promise(r => map.on('load', r));
+// 타일 다 받을 때까지('load') 기다리지 않고 스타일만 준비되면 점, 핀 올림
+const mapReady = new Promise(r => map.once('style.load', r));
 
 function pubGeo() {
   const taken = claimed();
@@ -299,7 +344,7 @@ function syncPins() {
   for (const [id, m] of pins) if (!seen.has(id)) { m.remove(); pins.delete(id); }
 }
 
-// 공공데이터 선택/호버 표시용 네모
+// 공공데이터 선택/호버 표시용 네모. 움직임은 안쪽 <i> 에만 (바깥 transform 은 MapLibre 가 씀)
 const ring = (() => {
   const el = document.createElement('div');
   el.className = 'ring';
@@ -347,15 +392,20 @@ map.on('moveend', () => { if (S.view === 'list' && S.tab === 'all') renderList()
 /* ---------- 화면 ---------- */
 const view = $('#view');
 
+function setLive() {
+  const el = $('#live');
+  el.classList.toggle('on', S.live === 'on');
+  $('#k-live').textContent = !db ? 'DB 연결 전' : S.live === 'on' ? '실시간' : '연결 중';
+}
+
 function refresh() {
   const done = S.places.filter(p => p.status !== 'want').length;
   $('#k-done').textContent = fmt(done);
   $('#k-want').textContent = fmt(S.places.length - done);
   $('#k-pub').textContent = fmt(S.pub.length);
-  $('#live').classList.toggle('on', !!S.token);
-  $('#k-live').textContent = S.token ? '실시간' : '보기 전용';
+  setLive();
   if (S.view === 'list') document.activeElement?.id === 'q' ? renderList() : renderListShell();
-  else if (S.view === 'detail') { if (find(S.sel)) renderDetail(); else go('list'); }
+  else if (S.view === 'detail') { if (find(S.sel)) { if (S.sub === 'info') renderDetail(); } else go('list'); }
   if (booted) { syncPins(); syncDots(); }
 }
 
@@ -377,11 +427,20 @@ function counts() {
 
 function renderListShell() {
   const n = counts();
-  view.innerHTML = `<div class="pane">
-    <div class="tabs" role="tablist">
+  const tabs = `<div class="tabs three" role="tablist">
       <button role="tab" type="button" data-tab="ours" aria-selected="${S.tab === 'ours'}">우리 기록<em>${S.places.length}</em></button>
       <button role="tab" type="button" data-tab="all" aria-selected="${S.tab === 'all'}">주변 전체<em>${fmt(S.pub.length)}</em></button>
-    </div>
+      <button role="tab" type="button" data-tab="stats" aria-selected="${S.tab === 'stats'}">통계</button>
+    </div>`;
+  const foot = `<footer class="foot">
+      <button type="button" class="btn primary" data-act="add">+ 맛집 추가</button>
+      <button type="button" class="btn" data-act="settings">${canWrite() ? esc(S.who) : '연결'}</button>
+    </footer>`;
+  if (S.tab === 'stats') {
+    view.innerHTML = `<div class="pane">${tabs}<div class="scroll">${statsHTML()}</div>${foot}</div>`;
+    return;
+  }
+  view.innerHTML = `<div class="pane">${tabs}
     <div class="filters">
       <div class="ratio${S.cats.size ? ' some' : ''}" aria-hidden="true">${CATS.map(c => `<i class="${S.cats.has(c.k) ? 'on' : ''}" style="--c:${c.c};flex-grow:${n[c.k] || 0}"></i>`).join('')}</div>
       <div class="chips">
@@ -392,10 +451,7 @@ function renderListShell() {
     </div>
     <p class="count" id="count"></p>
     <div class="scroll"><ol class="list" id="list"></ol></div>
-    <footer class="foot">
-      <button type="button" class="btn primary" data-act="add">+ 맛집 추가</button>
-      <button type="button" class="btn" data-act="settings">${S.me ? `<img src="https://github.com/${encodeURIComponent(S.me)}.png?size=40" alt="">${esc(S.me)}` : '연결'}</button>
-    </footer>
+    ${foot}
   </div>`;
   renderList();
 }
@@ -414,8 +470,8 @@ function renderList() {
     const c = b.getCenter();
     const taken = claimed();
     const near = S.pub
-      .filter(p => !taken.has(p.id) && match(p) && b.contains([p.lng, p.lat]))
-      .map(p => [meters(c.lat, c.lng, p.lat, p.lng), p])
+      .filter(x => !taken.has(x.id) && match(x) && b.contains([x.lng, x.lat]))
+      .map(x => [meters(c.lat, c.lng, x.lat, x.lng), x])
       .sort((x, y) => x[0] - y[0])
       .map(x => x[1]);
     items = [...ours, ...near.slice(0, 80)];
@@ -430,7 +486,8 @@ function renderList() {
   }
   list.innerHTML = items.map((p, i) => {
     const a = p.pub ? null : avg(p);
-    const side = p.pub ? '' : a ? `<b>${a.toFixed(1)}</b>` : p.status === 'want' ? '<small>가볼 곳</small>' : '';
+    const side = p.pub ? (p.extra?.metro ? '<small class="flag">역 추천</small>' : p.extra?.hygiene ? '<small class="flag">위생</small>' : '')
+      : a ? `<b>${a.toFixed(1)}</b>` : p.status === 'want' ? '<small>가볼 곳</small>' : '';
     return `<li style="--i:${i}"><button type="button" class="item${S.sel === keyOf(p) ? ' on' : ''}" data-id="${esc(keyOf(p))}">
       <i class="sq${p.status === 'want' ? ' hollow' : ''}" style="--c:${COLOR[p.cat] || '#999'}"></i>
       <span class="nm">${esc(p.name)}${!p.pub && S.tab === 'all' ? '<span class="ours">우리</span>' : ''}</span>
@@ -440,52 +497,114 @@ function renderList() {
   }).join('');
 }
 
-function renderDetail() {
-  const p = find(S.sel);
-  if (p.pub) {
-    view.innerHTML = `<div class="pane">
-      <div class="topbar"><button type="button" class="back" data-act="back">← 목록</button><span>공공데이터</span></div>
-      <div class="scroll"><article class="detail">
-        <p class="cat" style="--c:${COLOR[p.cat]}"><i></i>${esc(p.cat)} | ${esc(p.sub)}</p>
-        <h2>${esc(p.name)}</h2>
-        <p class="where">${esc(p.addr)}${p.floor ? ` ${esc(p.floor)}층` : ''}<span>${esc(walk(p))} (직선 어림)</span></p>
-        <nav class="links"><a href="${kakao(p)}" target="_blank" rel="noopener">카카오맵</a><a href="${naver(p)}" target="_blank" rel="noopener">네이버지도</a></nav>
-        <div class="acts"><button type="button" class="btn primary wide" data-act="adopt">+ 우리 지도에 추가</button></div>
-        <p class="note">소상공인시장진흥공단 상가(상권)정보 ${esc(S.asOf)} 기준<br>그사이 문 닫았거나 이름 바뀌었을 수 있음</p>
-      </article></div>
-    </div>`;
-    return;
-  }
+function statsHTML() {
+  const done = S.places.filter(p => p.status !== 'want');
+  const rated = S.places.filter(p => avg(p) != null);
+  const people = {};
+  for (const p of S.places) for (const [who, r] of Object.entries(p.ratings || {})) (people[who] ??= []).push(r.score);
+  const byCat = CATS.map(c => {
+    const ps = done.filter(p => p.cat === c.k);
+    return { ...c, n: ps.length, a: mean(ps.map(avg).filter(x => x != null)) };
+  }).filter(x => x.n);
+  const maxN = Math.max(1, ...byCat.map(x => x.n));
+  const top = rated.slice().sort((a, b) => avg(b) - avg(a)).slice(0, 5);
+  const hy = S.pub.filter(p => p.extra?.hygiene).length;
+  const metro = S.pub.filter(p => p.extra?.metro).length;
+  const all = mean(rated.map(avg));
+  return `<section class="stats">
+    <dl class="big">
+      <div><dt>가본 곳</dt><dd>${done.length}</dd></div>
+      <div><dt>평균 평점</dt><dd>${all ? all.toFixed(2) : '-'}</dd></div>
+      <div><dt>가볼 곳</dt><dd>${S.places.length - done.length}</dd></div>
+    </dl>
+    <h3>사람별</h3>
+    ${Object.keys(people).length ? `<ul class="rows">${Object.entries(people).map(([who, v]) => `<li><span>${esc(who)}</span><span class="bar"><i style="width:${(mean(v) / 5) * 100}%"></i></span><b>${mean(v).toFixed(2)}</b><em>${v.length}곳</em></li>`).join('')}</ul>` : '<p class="hint">평점 남기면 누가 더 짜게 주는지 보임</p>'}
+    <h3>분류별 (가본 곳)</h3>
+    ${byCat.length ? `<ul class="rows">${byCat.map(x => `<li><span><i class="dot" style="--c:${x.c}"></i>${x.k}</span><span class="bar"><i style="width:${(x.n / maxN) * 100}%;--c:${x.c}"></i></span><b>${x.a ? x.a.toFixed(1) : '-'}</b><em>${x.n}곳</em></li>`).join('')}</ul>` : '<p class="hint">가본 곳 기록하면 채워짐</p>'}
+    <h3>우리 평점 상위</h3>
+    ${top.length ? `<ol class="top">${top.map(p => `<li><button type="button" class="item" data-id="${esc(p.id)}"><i class="sq" style="--c:${COLOR[p.cat]}"></i><span class="nm">${esc(p.name)}</span><span class="meta">${esc(p.cat)} | ${esc(walk(p))}</span><span class="side"><b>${avg(p).toFixed(1)}</b></span></button></li>`).join('')}</ol>` : '<p class="hint">아직 없음</p>'}
+    <h3>주변 공공데이터</h3>
+    <dl class="big small">
+      <div><dt>음식점</dt><dd>${fmt(S.pub.length)}</dd></div>
+      <div><dt>위생등급 지정</dt><dd>${hy}</dd></div>
+      <div><dt>역 추천 맛집</dt><dd>${metro}</dd></div>
+    </dl>
+    <p class="note">소상공인시장진흥공단 상가정보 ${esc(S.asOf)}, 부산광역시 위생등급 지정업소 2026.06, 부산교통공사 역주변 음식점 2022</p>
+  </section>`;
+}
+
+function badges(p) {
+  const x = p.pub ? p.extra : S.pubById.get(p.publicId)?.extra;
+  const b = [];
+  if (x?.hygiene) b.push(`<span class="badge" title="부산광역시 음식점 위생등급 지정업소">위생등급 지정<em>${day(x.hygiene)}</em></span>`);
+  if (x?.metro) b.push(`<span class="badge metro" title="부산교통공사 역주변 음식점 (2022)"><b>1</b>${esc(x.metro.stn)} ${esc(x.metro.exit)}번 출구 추천<em>${esc(x.metro.menu)}</em></span>`);
+  return b.length ? `<p class="badges">${b.join('')}</p>` : '';
+}
+
+function infoPub(p) {
+  return `<div class="detail">
+    ${p.extra?.metro?.tel ? `<dl class="facts two"><div><dt>대표 메뉴</dt><dd>${esc(p.extra.metro.menu)}</dd></div><div><dt>전화 (2022)</dt><dd>${esc(p.extra.metro.tel)}</dd></div></dl>` : ''}
+    <div class="acts"><button type="button" class="btn primary wide" data-act="adopt">+ 우리 지도에 추가</button></div>
+    <nav class="links"><a href="${kakaoSearch(p)}" target="_blank" rel="noopener">카카오맵 새 창</a><a href="${naver(p)}" target="_blank" rel="noopener">네이버지도</a></nav>
+    <p class="note">소상공인시장진흥공단 상가(상권)정보 ${esc(S.asOf)} 기준<br>그사이 문 닫았거나 이름 바뀌었을 수 있음</p>
+  </div>`;
+}
+
+function infoOurs(p) {
   const a = avg(p);
   const rates = Object.entries(p.ratings || {});
-  view.innerHTML = `<div class="pane">
-    <div class="topbar"><button type="button" class="back" data-act="back">← 목록</button><span>${p.status === 'want' ? '가볼 곳' : '가봄'}</span></div>
-    <div class="scroll"><article class="detail">
-      <p class="cat" style="--c:${COLOR[p.cat] || '#999'}"><i></i>${esc(p.cat)}</p>
-      <h2>${esc(p.name)}</h2>
-      <p class="where">${esc(p.addr || '')}<span>${esc(walk(p))} (직선 어림)</span></p>
-      <dl class="facts">
-        <div><dt>추천 메뉴</dt><dd>${esc(p.menu) || '-'}</dd></div>
-        <div><dt>1인 가격</dt><dd>${esc(p.price) || '-'}</dd></div>
-        <div><dt>인원</dt><dd>${esc(p.party) || '-'}</dd></div>
-      </dl>
-      ${p.tags?.length ? `<p class="tags">${p.tags.map(t => `<span>${esc(t)}</span>`).join('')}</p>` : ''}
-      <section class="rates">
-        <h3>평점<b>${a ? a.toFixed(1) : '-'}</b></h3>
-        ${rates.length ? rates.map(([who, r]) => `<div class="rate">
-          <img src="https://github.com/${encodeURIComponent(who)}.png?size=48" alt="">
-          <span class="who">${esc(who)}</span>${squares(r.score)}
-          ${r.note ? `<p>${esc(r.note)}</p>` : ''}
-        </div>`).join('') : '<p class="none">아직 평점 없음</p>'}
-      </section>
-      <nav class="links"><a href="${kakao(p)}" target="_blank" rel="noopener">카카오맵</a><a href="${naver(p)}" target="_blank" rel="noopener">네이버지도</a></nav>
-      <div class="acts">
-        <button type="button" class="btn" data-act="edit">${p.ratings?.[S.me] ? '수정' : '수정, 내 평점'}</button>
-        <button type="button" class="btn danger" data-act="del">삭제</button>
-      </div>
-      <p class="stamp">${esc(p.addedBy || '')} 추가 | ${day(p.updatedAt)} ${esc(p.updatedBy || '')} 수정</p>
-    </article></div>
+  return `<div class="detail">
+    <dl class="facts">
+      <div><dt>추천 메뉴</dt><dd>${esc(p.menu) || '-'}</dd></div>
+      <div><dt>1인 가격</dt><dd>${esc(p.price) || '-'}</dd></div>
+      <div><dt>인원</dt><dd>${esc(p.party) || '-'}</dd></div>
+    </dl>
+    ${p.tags?.length ? `<p class="tags">${p.tags.map(t => `<span>${esc(t)}</span>`).join('')}</p>` : ''}
+    <section class="rates">
+      <h3>우리 평점<b>${a ? a.toFixed(1) : '-'}</b></h3>
+      ${rates.length ? rates.map(([who, r]) => `<div class="rate">
+        <span class="who">${esc(who)}</span>${squares(r.score)}
+        ${r.note ? `<p>${esc(r.note)}</p>` : ''}
+      </div>`).join('') : '<p class="none">아직 평점 없음</p>'}
+    </section>
+    <div class="acts">
+      <button type="button" class="btn" data-act="edit">${p.ratings?.[S.who] ? '수정' : '수정, 내 평점'}</button>
+      <button type="button" class="btn danger" data-act="del">삭제</button>
+    </div>
+    <nav class="links"><a href="${kakaoSearch(p)}" target="_blank" rel="noopener">카카오맵 새 창</a><a href="${naver(p)}" target="_blank" rel="noopener">네이버지도</a></nav>
+    <p class="stamp">${esc(p.addedBy || '')} 추가 | ${day(p.updatedAt)} ${esc(p.updatedBy || '')} 수정</p>
   </div>`;
+}
+
+function renderDetail() {
+  const p = find(S.sel);
+  const k = S.sub === 'kakao';
+  view.innerHTML = `<div class="pane">
+    <div class="topbar"><button type="button" class="back" data-act="back">← 목록</button><span>${p.pub ? '공공데이터' : p.status === 'want' ? '가볼 곳' : '가봄'}</span></div>
+    <header class="dhead">
+      <p class="cat" style="--c:${COLOR[p.cat] || '#999'}"><i></i>${esc(p.cat)}${p.pub ? ` | ${esc(p.sub)}` : ''}</p>
+      <h2>${esc(p.name)}</h2>
+      <p class="where">${esc(p.addr || '')}${p.floor ? ` ${esc(p.floor)}층` : ''}<span>${esc(walk(p))} (직선 어림)</span></p>
+      ${badges(p)}
+    </header>
+    <div class="tabs" role="tablist">
+      <button role="tab" type="button" data-sub="info" aria-selected="${!k}">${p.pub ? '정보' : '우리 기록'}</button>
+      <button role="tab" type="button" data-sub="kakao" aria-selected="${k}">카카오맵 별점, 후기</button>
+    </div>
+    <div class="scroll${k ? ' frame' : ''}" id="dbody">${k ? '<p class="loading">카카오맵에서 찾는 중</p>' : p.pub ? infoPub(p) : infoOurs(p)}</div>
+  </div>`;
+  if (k) mountKakao(p);
+}
+
+async function mountKakao(p) {
+  const key = keyOf(p);
+  let id = null;
+  try { id = await kakaoIdFor(p); } catch (x) { console.warn(x); }
+  const box = $('#dbody');
+  if (S.sel !== key || S.sub !== 'kakao' || !box) return;
+  box.innerHTML = id
+    ? `<iframe class="kframe" src="https://place.map.kakao.com/${encodeURIComponent(id)}" title="카카오맵 ${esc(p.name)}"></iframe>`
+    : `<div class="empty"><b>${KAKAO_KEY ? '카카오맵에서 못 찾음' : '카카오 키 설정 전'}</b><span>이름이 다르거나 새로 생긴 곳일 수 있음</span><a class="btn" href="${kakaoSearch(p)}" target="_blank" rel="noopener">카카오맵에서 직접 찾기</a></div>`;
 }
 
 const radios = (name, opts, cur, color) =>
@@ -496,7 +615,7 @@ const radios = (name, opts, cur, color) =>
 
 function renderForm() {
   const d = S.draft;
-  const mine = d.ratings?.[S.me] || {};
+  const mine = d.ratings?.[S.who] || {};
   view.innerHTML = `<div class="pane">
     <div class="topbar"><button type="button" class="back" data-act="cancel">← 취소</button><span>${d.id ? '수정' : '새 맛집'}</span></div>
     <div class="scroll"><form class="form" id="f" novalidate>
@@ -508,7 +627,7 @@ function renderForm() {
       <fieldset><legend>1인 가격</legend>${radios('price', PRICES, d.price)}</fieldset>
       <fieldset><legend>몇 명이 좋음</legend>${radios('party', PARTY, d.party)}</fieldset>
       <fieldset><legend>특징</legend><div class="seg">${TAGS.map(t => `<label><input type="checkbox" name="tags" value="${t}"${d.tags?.includes(t) ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div></fieldset>
-      <fieldset><legend>내 평점 (${esc(S.me)})</legend><div class="seg stars">${[1, 2, 3, 4, 5].map(i => `<label><input type="radio" name="score" value="${i}"${mine.score === i ? ' checked' : ''}><span>${i}</span></label>`).join('')}</div></fieldset>
+      <fieldset><legend>내 평점 (${esc(S.who)})</legend><div class="seg stars">${[1, 2, 3, 4, 5].map(i => `<label><input type="radio" name="score" value="${i}"${mine.score === i ? ' checked' : ''}><span>${i}</span></label>`).join('')}</div></fieldset>
       <label><span class="lbl">한 줄 평</span><input type="text" id="f-note" name="note" value="${esc(mine.note)}" maxlength="80" autocomplete="off"></label>
       <p class="err" id="f-err" hidden></p>
       <button class="btn primary" type="submit" id="f-save">저장</button>
@@ -525,32 +644,27 @@ async function save(e) {
   const err = $('#f-err');
   const name = fd.get('name').trim();
   if (!name || !fd.get('cat')) { err.textContent = '이름, 분류는 꼭 필요'; err.hidden = false; return; }
-  const now = new Date().toISOString();
-  const score = Number(fd.get('score')) || 0;
-  const note = fd.get('note').trim();
-  const fields = {
-    name, cat: fd.get('cat'), status: fd.get('status') || 'done',
-    lat: d.lat, lng: d.lng, addr: d.addr || '',
-    menu: fd.get('menu').trim(), price: fd.get('price') || '', party: fd.get('party') || '',
-    tags: fd.getAll('tags'), updatedAt: now, updatedBy: S.me,
-  };
   const id = d.id || 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const score = Number(fd.get('score')) || null;
   const btn = $('#f-save');
   btn.disabled = true; btn.textContent = '저장 중';
   try {
-    await commit(list => {
-      const cur = list.find(p => p.id === id);
-      const ratings = { ...(cur?.ratings || {}) };
-      if (score) ratings[S.me] = { score, note, at: now.slice(0, 10) };
-      else delete ratings[S.me];
-      const next = { id, ...(cur || { addedBy: S.me, publicId: d.publicId || null }), ...fields, ratings };
-      return cur ? list.map(p => (p.id === id ? next : p)) : [...list, next];
-    }, `${d.id ? '수정' : '추가'}: ${name} (${S.me})`);
+    await rpc('save_place', {
+      p: {
+        id, name, cat: fd.get('cat'), status: fd.get('status') || 'done',
+        lat: d.lat, lng: d.lng, addr: d.addr || '',
+        menu: fd.get('menu').trim(), price: fd.get('price') || '', party: fd.get('party') || '',
+        tags: fd.getAll('tags'), public_id: d.publicId || null,
+      },
+      _who: S.who, _score: score, _note: fd.get('note').trim(),
+    });
     if (!d.id) freshIds.add(id);
+    await load();
     toast(d.id ? '수정 저장됨' : `추가됨: ${name}`);
     dropDraftPin();
     S.draft = null;
     S.view = 'detail';
+    S.sub = 'info';
     select(id);
     syncDots();
   } catch (x) {
@@ -563,20 +677,15 @@ function renderSettings() {
   view.innerHTML = `<div class="pane">
     <div class="topbar"><button type="button" class="back" data-act="back">← 목록</button><span>연결</span></div>
     <div class="scroll"><form class="form" id="s">
-      ${S.me ? `<p class="who-card"><img src="https://github.com/${encodeURIComponent(S.me)}.png?size=56" alt="">${esc(S.me)} 연결됨</p>` : ''}
-      <p class="hint">기록 저장소: <b>${esc(REPO.owner)}/${esc(REPO.repo)}</b><br>보기만 할 땐 연결 필요 없음. 추가, 수정, 실시간 반영은 연결 필요</p>
-      <ol class="steps">
-        <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub 토큰 만들기</a> 열기</li>
-        <li>Resource owner: ${esc(REPO.owner)}, Repository access: 이 레포만</li>
-        <li>Permissions: Contents 읽기/쓰기</li>
-        <li>만든 토큰 붙여넣고 연결</li>
-      </ol>
-      <label><span class="lbl">GitHub 토큰</span><input type="password" id="s-tok" placeholder="github_pat_..." autocomplete="off"></label>
-      <p class="hint">토큰은 이 브라우저에만 저장됨</p>
+      ${canWrite() ? `<p class="who-card">${esc(S.who)} 로 연결됨</p>` : ''}
+      <p class="hint">보기만 할 땐 연결 필요 없음<br>추가, 수정은 둘만 아는 공유 암호 필요</p>
+      <label><span class="lbl">내 이름 (평점에 붙음)</span><input type="text" id="s-who" value="${esc(S.who)}" maxlength="20" placeholder="예: 진혁" autocomplete="off"></label>
+      <label><span class="lbl">공유 암호</span><input type="password" id="s-pass" autocomplete="current-password"></label>
+      <p class="hint">이 브라우저에만 저장됨</p>
       <p class="err" id="s-err" hidden></p>
       <div class="acts">
         <button class="btn primary" type="submit" id="s-go">연결</button>
-        <button class="btn" type="button" data-act="logout"${S.token ? '' : ' disabled'}>연결 끊기</button>
+        <button class="btn" type="button" data-act="logout"${S.pass ? '' : ' disabled'}>연결 끊기</button>
       </div>
     </form></div>
   </div>`;
@@ -585,31 +694,26 @@ function renderSettings() {
 
 async function connect(e) {
   e.preventDefault();
-  const tok = $('#s-tok').value.trim();
+  const who = $('#s-who').value.trim();
+  const pass = $('#s-pass').value;
   const err = $('#s-err');
-  if (!tok) return;
+  const fail = m => { err.textContent = m; err.hidden = false; $('#s-go').disabled = false; };
+  if (!db) return fail('DB 설정 전. 관리자가 Supabase 키 넣어야 함');
+  if (!who || !pass) return fail('이름, 암호 둘 다 입력');
   $('#s-go').disabled = true;
-  try {
-    const h = { Authorization: `Bearer ${tok}`, Accept: 'application/vnd.github+json' };
-    const u = await fetch('https://api.github.com/user', { headers: h });
-    if (!u.ok) throw new Error('토큰 확인 실패. 복사가 덜 됐거나 만료됨');
-    const r = await fetch(API, { headers: h, cache: 'no-store' });
-    if (!r.ok) throw new Error(`${REPO.owner}/${REPO.repo} 접근 안 됨. 협업자 초대, 토큰 레포 선택 확인`);
-    S.token = tok; S.me = (await u.json()).login;
-    store.set('gh_token', tok); store.set('gh_login', S.me);
-    etag = null;
-    toast(`${S.me} 연결됨`);
-    await pull().catch(() => {});
-    go('list'); refresh();
-  } catch (x) {
-    err.textContent = x.message; err.hidden = false;
-    $('#s-go').disabled = false;
-  }
+  const { data, error } = await db.rpc('check_pass', { pass });
+  if (error) return fail(`확인 실패: ${error.message}`);
+  if (!data) return fail('암호 틀림');
+  S.who = who; S.pass = pass;
+  store.set('who', who); store.set('pass', pass);
+  toast(`${who} 로 연결됨`);
+  go('list');
 }
 
 function select(key) {
   const p = find(key);
   if (!p || S.view === 'form') return; // 입력 중엔 지도 클릭이 위치 찍기
+  if (S.sel !== key) S.sub = 'info';
   S.sel = key;
   S.view = 'detail';
   renderDetail();
@@ -620,7 +724,7 @@ function select(key) {
 }
 
 function startDraft(base) {
-  if (!S.token) { toast('추가하려면 먼저 GitHub 연결'); go('settings'); return; }
+  if (!canWrite()) { toast('추가하려면 먼저 연결 (공유 암호)'); go('settings'); return; }
   const c = map.getCenter();
   S.draft = base || { name: '', cat: S.cats.size === 1 ? [...S.cats][0] : '', status: 'done', lng: +c.lng.toFixed(6), lat: +c.lat.toFixed(6), tags: [] };
   go('form');
@@ -628,9 +732,15 @@ function startDraft(base) {
 
 /* 이벤트: 패널 안 클릭은 전부 여기서 */
 view.addEventListener('click', async e => {
-  const t = e.target.closest('[data-tab],[data-cat],[data-id],[data-act]');
+  const t = e.target.closest('[data-tab],[data-sub],[data-cat],[data-id],[data-act]');
   if (!t) return;
   if (t.dataset.tab) { S.tab = t.dataset.tab; renderListShell(); syncDots(); return; }
+  if (t.dataset.sub) {
+    S.sub = t.dataset.sub;
+    renderDetail();
+    if (S.sub === 'kakao' && narrow()) sheet('max');
+    return;
+  }
   if (t.dataset.cat !== undefined) {
     const k = t.dataset.cat;
     if (!k) S.cats.clear();
@@ -645,14 +755,14 @@ view.addEventListener('click', async e => {
     case 'add': startDraft(); break;
     case 'settings': go('settings'); break;
     case 'adopt':
-      startDraft({ name: p.name, cat: p.cat, status: 'want', lng: p.lng, lat: p.lat, addr: p.addr, publicId: p.id, tags: [] });
+      startDraft({ name: p.name, cat: p.cat, status: 'want', lng: p.lng, lat: p.lat, addr: p.addr, publicId: p.id, menu: p.extra?.metro?.menu || '', tags: [] });
       break;
     case 'edit':
-      if (!S.token) { toast('수정하려면 먼저 GitHub 연결'); go('settings'); break; }
+      if (!canWrite()) { toast('수정하려면 먼저 연결 (공유 암호)'); go('settings'); break; }
       startDraft(structuredClone(p));
       break;
     case 'del':
-      if (!S.token) { toast('삭제하려면 먼저 GitHub 연결'); break; }
+      if (!canWrite()) { toast('삭제하려면 먼저 연결 (공유 암호)'); break; }
       if (!t.classList.contains('armed')) {
         t.classList.add('armed'); t.textContent = '한 번 더 누르면 삭제';
         setTimeout(() => { t.classList.remove('armed'); t.textContent = '삭제'; }, 3000);
@@ -660,14 +770,15 @@ view.addEventListener('click', async e => {
       }
       t.disabled = true;
       try {
-        await commit(list => list.filter(x => x.id !== p.id), `삭제: ${p.name} (${S.me})`);
+        await rpc('delete_place', { _id: p.id });
+        await load();
         toast(`삭제됨: ${p.name}`);
         go('list'); refresh();
       } catch (x) { toast(x.message, true); t.disabled = false; }
       break;
     case 'logout':
-      S.token = null; S.me = null; store.set('gh_token', null); store.set('gh_login', null);
-      toast('연결 끊음'); go('list'); refresh();
+      S.pass = null; store.set('pass', null);
+      toast('연결 끊음'); go('list');
       break;
   }
 });
@@ -711,22 +822,20 @@ refresh();
 (async () => {
   const pubLoad = fetch('data/public.json').then(r => r.json()).then(j => {
     S.asOf = j.asOf.replace(/^(\d{4})(\d{2})$/, '$1.$2');
-    S.pub = j.rows.map(([id, name, cat, sub, lng, lat, addr, floor]) => ({ id, name, cat, sub, lng, lat, addr, floor, pub: true }));
+    S.pub = j.rows.map(([id, name, cat, sub, lng, lat, addr, floor, extra]) => ({ id, name, cat, sub, lng, lat, addr, floor, extra: extra || {}, pub: true }));
+    S.pubById = new Map(S.pub.map(p => [p.id, p]));
   });
-  await Promise.all([pubLoad, pull().catch(x => toast(x.message, true))]);
+  await Promise.all([pubLoad, load().catch(x => toast(x.message, true))]);
   refresh();
   await mapReady;
   setupLayers();
   syncPins();
   syncDots();
   booted = true;
-  map.fitBounds([[129.0805, 35.2262], [129.0935, 35.2405]], { padding: pad(), duration: REDUCE ? 0 : 1800, easing: t => 1 - Math.pow(1 - t, 3) });
+  subscribe();
+  if (!S.sel) map.fitBounds([[129.0805, 35.2262], [129.0935, 35.2405]], { padding: pad(), duration: REDUCE ? 0 : 1800, easing: t => 1 - Math.pow(1 - t, 3) });
   if (S.view === 'list') renderList();
 })().catch(x => {
   console.error(x);
   toast('불러오기 실패. 새로고침', true);
 });
-
-// 친구가 저장한 것 20초마다 확인 (화면 보고 있을 때만)
-setInterval(() => { if (!document.hidden && S.token) pull().catch(() => {}); }, POLL_MS);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) pull().catch(() => {}); });
