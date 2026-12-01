@@ -854,11 +854,11 @@ function showCoursePins(items) {
     const el = document.createElement('div');
     el.className = 'cpin-wrap';
     el.style.zIndex = 4; // 우리 기록 핀보다 위
-    el.innerHTML = `<button type="button" class="cpin${isDone(p) ? ' done' : ''}" style="--c:${COLOR[p.cat] || '#555'};animation-delay:${i * 70}ms">${i + 1}</button>`;
+    el.innerHTML = `<button type="button" class="cpin${isDone(p) ? ' done' : ''}" style="--c:${COLOR[p.cat] || '#555'};animation-delay:${i * 70}ms">${i + 1}</button><span class="cpin-name">${esc(p.name)}<small>${esc(summary(p))}</small></span>`;
     el.addEventListener('click', ev => { ev.stopPropagation(); hideTip(); select(keyOf(p)); });
     el.addEventListener('mouseenter', () => { const r = el.getBoundingClientRect(); showTip(p, r.right - 6, r.top - 4); });
     el.addEventListener('mouseleave', hideTip);
-    coursePins.push(new maplibregl.Marker({ element: el }).setLngLat([p.lng, p.lat]).addTo(map));
+    coursePins.push(new maplibregl.Marker({ element: el, anchor: 'left', offset: [-12, 0] }).setLngLat([p.lng, p.lat]).addTo(map)); // 번호 칸 가운데가 가게 위치
   });
 }
 
@@ -1040,9 +1040,17 @@ function badges(p) {
   return b.length ? `<p class="badges">${b.join('')}</p>` : '';
 }
 
+// 메뉴, 리뷰 원문은 카카오가 저장, 가공을 막아서 여기 못 넣음. 대신 오른쪽 카카오 패널(폰은 탭)로 안내
+const kakaoHint = () => (narrow() ? '위 카카오맵 탭의 메뉴, 후기에서 보기' : '오른쪽 카카오맵 패널의 메뉴, 후기에서 보기');
 function infoPub(p) {
+  const m = p.extra?.metro;
   return `<div class="detail">
-    ${p.extra?.metro?.tel ? `<dl class="facts two"><div><dt>대표 메뉴</dt><dd>${esc(p.extra.metro.menu)}</dd></div><div><dt>전화 (2022)</dt><dd>${esc(p.extra.metro.tel)}</dd></div></dl>` : ''}
+    <dl class="facts">
+      <div><dt>메뉴 종류</dt><dd>${esc(summary(p))}</dd></div>
+      <div><dt>추천 메뉴</dt><dd>${m ? `${esc(m.menu)}<small>1호선 추천</small>` : '<small>카카오에서 보기</small>'}</dd></div>
+      <div><dt>교육원에서</dt><dd>걸어서 ${labMin(p)}분</dd></div>
+    </dl>
+    <p class="hint">추천 메뉴, 별점, 리뷰 요약은 ${kakaoHint()}${m?.tel ? ` | 전화 ${esc(m.tel)} (2022)` : ''}</p>
     ${routeHTML(p)}
     <div class="acts">
       <button type="button" class="btn primary" data-act="stamp">도장 찍기 (가봤음)</button>
@@ -1058,10 +1066,11 @@ function infoOurs(p) {
   const rates = Object.entries(p.ratings || {});
   return `<div class="detail">
     <dl class="facts">
-      <div><dt>추천 메뉴</dt><dd>${esc(p.menu) || '-'}</dd></div>
+      <div><dt>추천 메뉴</dt><dd>${esc(p.menu || summary(p)) || '-'}</dd></div>
       <div><dt>1인 가격</dt><dd>${esc(p.price) || '-'}</dd></div>
-      <div><dt>인원</dt><dd>${esc(p.party) || '-'}</dd></div>
+      <div><dt>교육원에서</dt><dd>걸어서 ${labMin(p)}분</dd></div>
     </dl>
+    ${p.status === 'want' ? `<p class="hint">리뷰 요약, 카카오 별점은 ${kakaoHint()}</p>` : ''}
     ${p.tags?.length ? `<p class="tags">${p.tags.map(t => `<span>${esc(t)}</span>`).join('')}</p>` : ''}
     <section class="rates">
       <h3>우리 별점<b>${a ? a.toFixed(1) : '-'}</b></h3>
