@@ -277,6 +277,7 @@ function relocate(ks) {
     Object.assign(p, { lng: +k.x, lat: +k.y, addr: (k.road_address_name || '').replace(/^부산 금정구 /, '') || p.addr, floor: '' });
     delete p.extra.w; // 걸어서 몇 분은 새 자리 기준으로 다시 어림
   }
+  spread();
 }
 
 async function kakaoScan() {
@@ -391,7 +392,7 @@ const panel = $('#panel');
 const narrow = () => innerWidth <= 720;
 const pad = () => (narrow()
   ? { top: 64, left: 20, right: 20, bottom: panel.offsetHeight + 16 } // 위 64: 검색창
-  : { top: 40, left: panel.offsetWidth + 48 + ($('#kpanel').hidden ? 0 : $('#kpanel').offsetWidth + 12), right: 40, bottom: 40 });
+  : { top: 80, left: panel.offsetWidth + 48 + ($('#kpanel').hidden ? 0 : $('#kpanel').offsetWidth + 12), right: 40, bottom: 40 });
 function visibleBox() { // 패널에 가린 부분 빼고 실제로 보이는 영역
   const p = pad();
   const { clientWidth: w, clientHeight: h } = map.getCanvas();
@@ -489,12 +490,27 @@ map.on('style.load', () => {
 // 타일 다 받을 때까지('load') 기다리지 않고 스타일만 준비되면 점, 핀 올림
 const mapReady = new Promise(r => map.once('style.load', r));
 
+// 같은 좌표(같은 건물)에 몰린 가게를 해바라기 모양으로 살짝 펼침 (4m 간격, 18곳이면 반지름 17m).
+// 지도에 보이는 자리(p.at)만 바꾸고 실제 좌표는 그대로 (걸어서 몇 분, 건물 층 찾기는 실제 좌표로)
+function spread() {
+  const groups = new Map();
+  for (const p of S.pub) { const k = `${p.lat},${p.lng}`; groups.set(k, [...(groups.get(k) || []), p]); }
+  for (const g of groups.values()) {
+    g.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+    g.forEach((p, i) => {
+      const r = 4 * Math.sqrt(i), a = i * 2.39996; // 황금각
+      p.at = [p.lng + (r * Math.cos(a)) / (111320 * Math.cos((p.lat * Math.PI) / 180)), p.lat + (r * Math.sin(a)) / 111320];
+    });
+  }
+}
+const atOf = p => p.at || [p.lng, p.lat];
+
 function pubGeo() {
   const taken = claimed();
   return {
     type: 'FeatureCollection',
     features: S.pub.filter(p => !taken.has(p.id)).map(p => ({
-      type: 'Feature', geometry: { type: 'Point', coordinates: [p.lng, p.lat] }, properties: { id: p.id, name: p.name, cat: p.cat, menu: p.sub },
+      type: 'Feature', geometry: { type: 'Point', coordinates: atOf(p) }, properties: { id: p.id, name: p.name, cat: p.cat, menu: p.sub },
     })),
   };
 }
@@ -693,7 +709,7 @@ function showRing(p, soft) {
   const box = el.firstElementChild;
   el.classList.toggle('soft', !!soft);
   box.style.animation = 'none'; void box.offsetWidth; box.style.animation = '';
-  ring.setLngLat([p.lng, p.lat]).addTo(map);
+  ring.setLngLat(atOf(p)).addTo(map);
 }
 
 /* 위치 찍기용 임시 핀 */
@@ -1101,7 +1117,7 @@ function movedNote(p) {
   if (!pub?.moved) return '';
   if (p.pub) return `<p class="hint">공공데이터 주소(${esc(pub.moved.addr)})가 옛 주소라 카카오맵 위치로 옮겨서 보여줌 (${pub.moved.d}m 차이)</p>`;
   const d = Math.round(meters(p.lat, p.lng, pub.lat, pub.lng));
-  return d > 40 ? `<p class="warn">카카오맵엔 ${d}m 떨어진 ${esc(pub.addr)} 에 있음. 맞으면 수정 > 위치에서 핀을 옮겨줘</p>` : '';
+  return d > 40 ? `<div class="warn"><p>카카오맵엔 ${d}m 떨어진 ${esc(pub.addr)} 에 있음</p>${canWrite() ? '<button type="button" class="btn" data-act="edit-move">핀 옮기러 가기</button>' : ''}</div>` : '';
 }
 // 위치 + 실제 건물 층수, 높이 (국토부 건물 데이터가 있을 때)
 function whereAt(p) {
@@ -1384,6 +1400,15 @@ view.addEventListener('click', async e => {
       if (!canWrite()) { toast('수정하려면 먼저 연결 (공유 암호)'); go('settings'); break; }
       startDraft(structuredClone(p));
       break;
+    case 'edit-move': { // 카카오 위치를 네모로 보여주고, 그 자리를 눌러 핀을 옮기게 (좌표는 사람이 찍은 값으로 저장)
+      const t = twin(p);
+      startDraft(structuredClone(p));
+      if (!t || S.view !== 'form') break;
+      showRing(t);
+      map.flyTo({ center: atOf(t), zoom: 18, padding: pad(), duration: REDUCE ? 0 : 900 });
+      toast('네모 친 자리를 눌러 핀을 옮기고 저장');
+      break;
+    }
     case 'del':
       if (!canWrite()) { toast('삭제하려면 먼저 연결 (공유 암호)'); break; }
       if (!t.classList.contains('armed')) {
@@ -1520,6 +1545,7 @@ refresh();
     S.pub = j.rows.map(([id, name, cat, sub, lng, lat, addr, floor, extra]) => ({ id, name, cat, sub, lng, lat, addr, floor, extra: extra || {}, pub: true }));
     S.pubById = new Map(S.pub.map(p => [p.id, p]));
     for (const p of S.pub) if (p.extra.w) S.wByCoord.set(`${p.lat},${p.lng}`, p.extra.w);
+    spread();
   });
   await Promise.all([pubLoad, load().catch(x => toast(x.message, true))]);
   refresh();

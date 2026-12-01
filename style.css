@@ -17,6 +17,7 @@
   --mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
   --ease: cubic-bezier(.2, .8, .2, 1);
   --panel-w: 440px;
+  --kp-w: min(440px, calc(100vw - var(--panel-w) - 80px)); /* 카카오맵 오른쪽 패널 */
   color-scheme: light;
 }
 
@@ -39,7 +40,7 @@ button { cursor: pointer; }
 /* ---------- 패널 ---------- */
 .panel {
   position: fixed;
-  top: calc(max(16px, env(safe-area-inset-top)) + 56px); /* 위에 지도 검색창 */
+  top: max(16px, env(safe-area-inset-top));
   left: max(16px, env(safe-area-inset-left));
   bottom: max(16px, env(safe-area-inset-bottom));
   width: var(--panel-w);
@@ -457,7 +458,7 @@ h1 {
   position: fixed; z-index: 5;
   top: max(16px, env(safe-area-inset-top)); bottom: max(16px, env(safe-area-inset-bottom));
   left: calc(max(16px, env(safe-area-inset-left)) + var(--panel-w) + 12px);
-  width: min(440px, calc(100vw - var(--panel-w) - 80px));
+  width: var(--kp-w);
   display: flex; flex-direction: column;
   background: var(--panel); border: 1px solid var(--ink); box-shadow: 8px 8px 0 rgba(21, 23, 26, .07);
   animation: slide-in .45s var(--ease) both;
@@ -501,11 +502,15 @@ h1 {
 .photo-acts { display: flex; gap: 8px; }
 .detail .photo-acts .btn { height: 40px; font-size: 13px; cursor: pointer; }
 
-/* 지도 검색창: 넓은 화면은 패널 바로 위, 폰은 화면 맨 위 */
+/* 지도 검색창: 지도 위쪽 가운데 (패널 오른쪽 지도 영역). 카카오 패널이 열리면 그 오른쪽으로 비킴. 폰은 화면 맨 위 */
 .msearch {
   position: fixed; z-index: 7;
-  top: max(16px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); width: var(--panel-w);
+  top: max(16px, env(safe-area-inset-top));
+  left: calc(max(16px, env(safe-area-inset-left)) + var(--panel-w) + 24px); right: 64px;
+  max-width: 460px; min-width: 240px; margin: 0 auto;
+  transition: left .35s var(--ease);
 }
+body:has(.kpanel:not([hidden])) .msearch { left: calc(max(16px, env(safe-area-inset-left)) + var(--panel-w) + 12px + var(--kp-w) + 24px); }
 .msearch input {
   width: 100%; height: 46px; padding: 0 14px 0 42px; border: 1px solid var(--ink); border-radius: 0;
   background: var(--panel); font-size: 15px; font-weight: 600; box-shadow: 8px 8px 0 rgba(21, 23, 26, .07);
@@ -532,6 +537,8 @@ h1 {
 .msearch li small { font-size: 12px; color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .msearch .none { padding: 12px 14px; font-size: 13px; color: var(--mute); }
 .warn { margin: 0; padding: 10px 12px; background: #fff3ea; border-left: 3px solid var(--l1); font-size: 12.5px; font-weight: 600; color: #a14400; line-height: 1.5; }
+.warn p { margin: 0; }
+.detail .warn .btn { height: 36px; margin-top: 8px; font-size: 12.5px; }
 
 /* 폼 */
 .form { padding: 18px 20px 24px; display: grid; gap: 16px; }
@@ -678,7 +685,7 @@ h1 {
   .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
   .chip { flex: none; }
   .kpanel { display: none !important; }
-  .msearch { top: max(10px, env(safe-area-inset-top)); left: 10px; right: 54px; width: auto; }
+  .msearch, body:has(.kpanel:not([hidden])) .msearch { top: max(10px, env(safe-area-inset-top)); left: 10px; right: 54px; max-width: none; min-width: 0; }
   .msearch input { height: 42px; box-shadow: 0 4px 14px rgba(21, 23, 26, .16); }
   .scroll.frame { overflow: visible; }
   .kframe { flex: none; height: 72dvh; }
