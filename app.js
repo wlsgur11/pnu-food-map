@@ -216,7 +216,7 @@ const GENERIC = new Set(['한식', '양식', '일식', '중식', '분식', '술�
 function kakaoLeaf(c, name = '') {
   const seg = c.split(' > ').slice(1);
   let i = seg.length - 1;
-  if (i >= 1 && (BRAND_PARENT.has(seg[i - 1]) || normName(name).includes(normName(seg[i])))) i--;
+  if (i >= 1 && (BRAND_PARENT.has(seg[i - 1]) || (i >= 2 && normName(name).includes(normName(seg[i]))))) i--;
   const leaf = seg[i];
   return !leaf || (i === 0 && GENERIC.has(leaf)) ? '' : leaf.replaceAll(',', ', ');
 }
