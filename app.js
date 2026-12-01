@@ -397,7 +397,11 @@ function setLive() {
   const el = $('#live');
   el.classList.toggle('on', S.live === 'on');
   $('#k-live').textContent = !db ? 'DB 연결 전' : S.live === 'on' ? '실시간' : '연결 중';
+  const me = $('#me');
+  me.textContent = canWrite() ? S.who : '연결';
+  me.classList.toggle('on', canWrite());
 }
+$('#me').addEventListener('click', () => { go('settings'); if (narrow() && panel.dataset.sheet === 'min') sheet('mid'); });
 
 function refresh() {
   const done = S.places.filter(p => p.status !== 'want').length;
@@ -415,6 +419,7 @@ function go(v) {
   if (v !== 'form') { dropDraftPin(); S.draft = null; }
   if (v === 'list' || v === 'form') { S.sel = null; showRing(null); }
   ({ list: renderListShell, detail: renderDetail, form: renderForm, settings: renderSettings })[v]();
+  setLive();
   if (booted) syncPins();
   view.querySelector('.scroll')?.scrollTo(0, 0);
 }
@@ -435,7 +440,6 @@ function renderListShell() {
     </div>`;
   const foot = `<footer class="foot">
       <button type="button" class="btn primary" data-act="add">+ 맛집 추가</button>
-      <button type="button" class="btn" data-act="settings">${canWrite() ? esc(S.who) : '연결'}</button>
     </footer>`;
   if (S.tab === 'stats') {
     view.innerHTML = `<div class="pane">${tabs}<div class="scroll">${statsHTML()}</div>${foot}</div>`;
