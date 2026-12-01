@@ -573,6 +573,7 @@ body:has(.kpanel:not([hidden])) .msearch { left: calc(max(16px, env(safe-area-in
 
 /* ---------- 지도 위 표시 ---------- */
 .pin-wrap { cursor: pointer; }
+.pin-wrap::after { content: ''; position: absolute; inset: -10px; } /* 누르는 범위를 핀보다 넓게 */
 .pin-wrap.off { pointer-events: none; }
 .pin {
   --c: #555;

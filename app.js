@@ -276,6 +276,7 @@ function relocate(ks) {
     p.moved = { d: Math.round(d), addr: p.addr, lng: p.lng, lat: p.lat };
     Object.assign(p, { lng: +k.x, lat: +k.y, addr: (k.road_address_name || '').replace(/^부산 금정구 /, '') || p.addr, floor: '' });
     delete p.extra.w; // 걸어서 몇 분은 새 자리 기준으로 다시 어림
+    delete p.fz; // 3D 층 블록도 새 건물 기준으로
   }
   spread();
 }
@@ -413,7 +414,9 @@ function applyMode() {
   const real = !!map.getLayer('bld-3d');
   map.setLayoutProperty('building-3d', 'visibility', three && !real ? 'visible' : 'none');
   map.setLayoutProperty('building', 'visibility', three && !real ? 'none' : 'visible');
-  if (real) for (const id of ['bld-3d', 'sel-3d']) map.setLayoutProperty(id, 'visibility', three ? 'visible' : 'none');
+  if (!real) return;
+  for (const id of ['bld-3d', 'sel-3d', 'pub-3d']) map.setLayoutProperty(id, 'visibility', three ? 'visible' : 'none');
+  for (const id of ['pub-dot', 'pub-label', 'pub-hit']) map.setLayoutProperty(id, 'visibility', three ? 'none' : 'visible'); // 3D 에선 층 블록이 대신
 }
 function setMode(m) {
   if (!map.getLayer('building-3d')) return;
@@ -552,6 +555,33 @@ function paintFloor() {
 }
 const grow = v => ['interpolate', ['linear'], ['zoom'], 14, 0, 15.6, v]; // 줌인할 때 땅에서 솟아오름
 
+// 3D: 공공데이터 가게를 그 층 높이의 작은 블록(한 변 5m)으로 세움. 층은 상가정보(없으면 1층), 층 높이는 국토부 건물 높이 / 층수
+function floorBox(p) {
+  if (!p.fz) {
+    const b = bldOf(p)?.properties;
+    const fh = b ? b.h / b.f : 3.3;
+    const fl = Math.min(Math.max(floorOf(p), 1), b?.f || 99);
+    p.fz = [(fl - 1) * fh, fl * fh - .4]; // 층 사이 살짝 띄움
+  }
+  return p.fz;
+}
+function pub3dGeo() {
+  const taken = claimed();
+  return {
+    type: 'FeatureCollection',
+    features: S.pub.filter(p => !taken.has(p.id)).map(p => {
+      const [x, y] = atOf(p);
+      const dx = 2.5 / (111320 * Math.cos((y * Math.PI) / 180)), dy = 2.5 / 111320;
+      const [lo, hi] = floorBox(p);
+      return {
+        type: 'Feature',
+        geometry: { type: 'Polygon', coordinates: [[[x - dx, y - dy], [x + dx, y - dy], [x + dx, y + dy], [x - dx, y + dy], [x - dx, y - dy]]] },
+        properties: { id: p.id, name: p.name, cat: p.cat, menu: p.sub, lo, hi },
+      };
+    }),
+  };
+}
+
 function addBuildings() { // 3MB 라 첫 화면을 안 붙잡게 따로 늦게 올림
   const lbl = map.getStyle().layers.find(l => l.type === 'symbol')?.id;
   map.addSource('bld', { type: 'geojson', data: S.bld });
@@ -560,7 +590,7 @@ function addBuildings() { // 3MB 라 첫 화면을 안 붙잡게 따로 늦게 �
     paint: {
       'fill-extrusion-color': ['interpolate', ['linear'], ['get', 'h'], 0, '#ebeae4', 25, '#e0e1e4', 70, '#cdd2dc'],
       'fill-extrusion-height': grow(['get', 'h']),
-      'fill-extrusion-opacity': .92,
+      'fill-extrusion-opacity': .55, // 안쪽 가게 층 블록이 보이게
     },
   }, lbl);
   map.addSource('sel-bld', { type: 'geojson', data: EMPTY });
@@ -568,6 +598,18 @@ function addBuildings() { // 3MB 라 첫 화면을 안 붙잡게 따로 늦게 �
     id: 'sel-3d', type: 'fill-extrusion', source: 'sel-bld', minzoom: 14, layout: { visibility: 'none' },
     paint: { 'fill-extrusion-color': ['get', 'c'], 'fill-extrusion-base': grow(['get', 'lo']), 'fill-extrusion-height': grow(['get', 'hi']), 'fill-extrusion-opacity': .96 },
   }, lbl);
+  map.addSource('pub3d', { type: 'geojson', data: pub3dGeo() });
+  map.addLayer({
+    id: 'pub-3d', type: 'fill-extrusion', source: 'pub3d', minzoom: 14, layout: { visibility: 'none' },
+    paint: {
+      'fill-extrusion-color': ['match', ['get', 'cat'], ...CATS.flatMap(c => [c.k, c.c]), '#999'],
+      'fill-extrusion-base': grow(['get', 'lo']), 'fill-extrusion-height': grow(['get', 'hi']), 'fill-extrusion-opacity': .95,
+    },
+  }, 'bld-3d'); // 건물보다 먼저 그려서, 반투명 건물 벽 너머로 층 블록이 비쳐 보임
+  map.on('click', 'pub-3d', e => select('pub:' + e.features[0].properties.id));
+  map.on('mousemove', 'pub-3d', e => { map.getCanvas().style.cursor = 'pointer'; showTip(S.pubById.get(e.features[0].properties.id), e.point.x, e.point.y); });
+  map.on('mouseleave', 'pub-3d', () => { map.getCanvas().style.cursor = ''; hideTip(); });
+  syncDots();
   applyMode();
   paintFloor();
   if (S.view === 'detail' && S.sub === 'info') renderDetail(); // 위치 칸에 건물 층수, 높이
@@ -594,12 +636,22 @@ function setupLayers() {
     paint: { 'text-color': '#5b6068', 'text-halo-color': '#fff', 'text-halo-width': 1.2 },
   });
 
-  map.on('click', 'pub-dot', e => select('pub:' + e.features[0].properties.id));
-  map.on('mousemove', 'pub-dot', e => {
-    map.getCanvas().style.cursor = 'pointer';
-    showTip(S.pubById.get(e.features[0].properties.id), e.point.x, e.point.y);
+  // 점이 작아서 누르기 어려움: 안 보이는 큰 원(pub-hit)으로 클릭을 받고, 여러 개 걸리면 누른 자리에서 제일 가까운 점
+  map.addLayer({
+    id: 'pub-hit', type: 'circle', source: 'pub',
+    paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 14, 7, 16, 10, 18, 15], 'circle-opacity': 0 },
   });
-  map.on('mouseleave', 'pub-dot', () => { map.getCanvas().style.cursor = ''; hideTip(); });
+  const nearest = e => e.features.reduce((best, f) => {
+    const q = map.project(f.geometry.coordinates);
+    const d = (q.x - e.point.x) ** 2 + (q.y - e.point.y) ** 2;
+    return d < best.d ? { d, f } : best;
+  }, { d: Infinity }).f;
+  map.on('click', 'pub-hit', e => select('pub:' + nearest(e).properties.id));
+  map.on('mousemove', 'pub-hit', e => {
+    map.getCanvas().style.cursor = 'pointer';
+    showTip(S.pubById.get(nearest(e).properties.id), e.point.x, e.point.y);
+  });
+  map.on('mouseleave', 'pub-hit', () => { map.getCanvas().style.cursor = ''; hideTip(); });
   map.on('movestart', hideTip);
 
   for (const s of STATIONS) {
@@ -622,6 +674,12 @@ function syncDots() {
   if (S.q) f.push(['in', S.q.toLowerCase(), ['downcase', ['concat', ['get', 'name'], ' ', ['get', 'menu']]]]);
   map.setFilter('pub-dot', f);
   map.setFilter('pub-label', f);
+  map.setFilter('pub-hit', f);
+  if (map.getSource('pub3d')) {
+    map.getSource('pub3d').setData(pub3dGeo());
+    map.setFilter('pub-3d', f);
+    map.setPaintProperty('pub-3d', 'fill-extrusion-opacity', S.course ? .25 : .95);
+  }
   const o = S.course ? .15 : S.tab === 'all' ? .75 : .32;
   map.setPaintProperty('pub-dot', 'circle-opacity', o);
   map.setPaintProperty('pub-dot', 'circle-stroke-opacity', o);
