@@ -212,10 +212,11 @@ async function kakaoIdFor(p) {
 const BRAND_PARENT = new Set(['커피전문점', '치킨', '패스트푸드', '제과,베이커리', '아이스크림', '샌드위치', '도시락', '피자', '햄버거', '떡볶이', '보드카페', '만화카페', '퓨전한식', '토스트', '주류판매', '한식뷔페', '샤브샤브']);
 const GENERIC = new Set(['한식', '양식', '일식', '중식', '분식', '술집', '카페', '간식', '아시아음식', '퓨전요리', '뷔페', '여가시설', '식품판매', '음식점']);
 // '음식점 > 일식 > 초밥,롤' -> '초밥, 롤' / '카페 > 커피전문점 > 스타벅스' -> '커피전문점'
-function kakaoLeaf(c) {
+// 맨 끝이 체인 이름이면(가게 이름에 들어 있거나 브랜드 묶음 아래면) 한 칸 위 분류를 씀
+function kakaoLeaf(c, name = '') {
   const seg = c.split(' > ').slice(1);
   let i = seg.length - 1;
-  if (i >= 1 && BRAND_PARENT.has(seg[i - 1])) i--;
+  if (i >= 1 && (BRAND_PARENT.has(seg[i - 1]) || normName(name).includes(normName(seg[i])))) i--;
   const leaf = seg[i];
   return !leaf || (i === 0 && GENERIC.has(leaf)) ? '' : leaf.replaceAll(',', ', ');
 }
@@ -258,7 +259,7 @@ async function kakaoScan() {
       if (d < bd) { bd = d; best = p; }
     }
     if (best && !S.kk.has(best.id)) {
-      S.kk.set(best.id, { leaf: kakaoLeaf(k.category_name), id: k.id });
+      S.kk.set(best.id, { leaf: kakaoLeaf(k.category_name, k.place_name), id: k.id });
       if (!S.links.has(best.id)) S.links.set(best.id, k.id);
     }
   }
