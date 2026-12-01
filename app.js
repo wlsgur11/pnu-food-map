@@ -5,9 +5,9 @@
    - 카카오 : 가게 상세에서 카카오맵 장소 페이지(별점, 후기, 사진)를 패널 안에 띄움 */
 
 // 셋 다 공개돼도 되는 키. Supabase 쓰기는 암호 함수로만, 카카오 키는 등록한 도메인에서만 동작
-const SUPABASE_URL = '';
-const SUPABASE_KEY = '';
-const KAKAO_KEY = '';
+const SUPABASE_URL = 'https://yxjznlqwkvsmmmuecpns.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_MHlSRAh9GN-5mJju-QmnYw_uTJ6H09u';
+const KAKAO_KEY = '708da03c33f8017e205e4429d2b50492';
 
 const CATS = [
   { k: '한식', c: '#d4492f' },
