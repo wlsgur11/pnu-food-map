@@ -462,7 +462,7 @@ h1 {
   position: fixed; z-index: 5;
   top: max(16px, env(safe-area-inset-top)); bottom: max(16px, env(safe-area-inset-bottom));
   left: calc(max(16px, env(safe-area-inset-left)) + var(--panel-w) + 12px);
-  width: min(420px, calc(100vw - var(--panel-w) - 80px));
+  width: min(480px, calc(100vw - var(--panel-w) - 80px));
   display: flex; flex-direction: column;
   background: var(--panel); border: 1px solid var(--ink); box-shadow: 8px 8px 0 rgba(21, 23, 26, .07);
   animation: slide-in .45s var(--ease) both;
