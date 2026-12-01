@@ -805,7 +805,7 @@ function placeDraftPin() {
   if (!draftPin) {
     const el = document.createElement('div');
     el.className = 'pin-wrap draft';
-    el.innerHTML = '<button class="pin" type="button" aria-label="위치 핀, 끌어서 옮기기"><span>+</span></button>';
+    el.innerHTML = '<button class="pin" type="button" aria-label="위치 핀, 끌어서 옮기기"><span class="icon" style="--i:var(--i-plus)"></span></button>';
     draftPin = new maplibregl.Marker({ element: el, anchor: 'bottom', draggable: true });
     draftPin.on('dragend', () => { const ll = draftPin.getLngLat(); setDraftPos(ll.lng, ll.lat); });
   }
@@ -880,7 +880,7 @@ function renderListShell() {
       <button role="tab" type="button" data-tab="stats" aria-selected="${S.tab === 'stats'}">통계</button>
     </div>`;
   const foot = `<footer class="foot">
-      <button type="button" class="btn primary" data-act="add">+ 맛집 추가</button>
+      <button type="button" class="btn primary" data-act="add"><span class="icon" aria-hidden="true" style="--i:var(--i-plus)"></span>맛집 추가</button>
     </footer>`;
   if (S.tab === 'course') {
     view.innerHTML = `<div class="pane">${tabs}<div class="scroll">${coursesHTML()}</div>${foot}</div>`;
@@ -936,7 +936,7 @@ function renderList() {
   $('#count').textContent = label;
   if (!items.length) {
     list.innerHTML = S.tab === 'ours' && !S.places.length
-      ? `<li class="empty" style="--i:0"><b>아직 기록 없음</b><span>지도 위 점 누르고 "우리 지도에 추가"</span><span>또는 아래 + 맛집 추가</span></li>`
+      ? `<li class="empty" style="--i:0"><b>아직 기록 없음</b><span>지도 위 점 누르고 "우리 지도에 추가"</span><span>또는 아래 맛집 추가</span></li>`
       : `<li class="empty" style="--i:0"><b>조건에 맞는 곳 없음</b><span>분류나 검색어 바꾸기</span></li>`;
     return;
   }
@@ -1007,7 +1007,7 @@ function renderCourse(fit = true) {
   const done = items.filter(isDone).length;
   const clear = items.length && done === items.length;
   view.innerHTML = `<div class="pane">
-    <div class="topbar"><button type="button" class="back" data-act="courses"><span aria-hidden="true">←</span>코스</button><span>${done}/${items.length} 도장</span></div>
+    <div class="topbar"><button type="button" class="back" data-act="courses"><span aria-hidden="true"></span>코스</button><span>${done}/${items.length} 도장</span></div>
     <header class="dhead">
       <p class="cat">${c.d}</p>
       <h2>${c.t}${clear ? '<span class="cleared">클리어</span>' : ''}</h2>
@@ -1278,7 +1278,7 @@ function renderDetail() {
   if (wide) { S.sub = 'info'; openKakao(p); }
   const k = S.sub === 'kakao';
   view.innerHTML = `<div class="pane">
-    <div class="topbar"><button type="button" class="back" data-act="back"><span aria-hidden="true">←</span>${S.course ? '코스' : '목록'}</button><span>${p.pub ? '공공데이터' : p.status === 'want' ? '가볼 곳' : '가봄'}</span></div>
+    <div class="topbar"><button type="button" class="back" data-act="back"><span aria-hidden="true"></span>${S.course ? '코스' : '목록'}</button><span>${p.pub ? '공공데이터' : p.status === 'want' ? '가볼 곳' : '가봄'}</span></div>
     <header class="dhead">
       <p class="cat" style="--c:${COLOR[p.cat] || '#999'}"><i></i>${esc(p.cat)}${p.pub ? ` | ${esc(p.sub)}` : ''}</p>
       <h2>${esc(p.name)}${isDone(p) ? '<span class="cleared">도장</span>' : ''}</h2>
@@ -1335,7 +1335,7 @@ function renderForm() {
   const d = S.draft;
   const mine = d.ratings?.[S.who] || {};
   view.innerHTML = `<div class="pane">
-    <div class="topbar"><button type="button" class="back" data-act="cancel"><span aria-hidden="true">←</span>취소</button><span>${d.id ? '수정' : '새 맛집'}</span></div>
+    <div class="topbar"><button type="button" class="back" data-act="cancel"><span aria-hidden="true"></span>취소</button><span>${d.id ? '수정' : '새 맛집'}</span></div>
     <div class="scroll"><form class="form" id="f" novalidate>
       <label><span class="lbl">이름</span><input type="text" id="f-name" name="name" value="${esc(d.name)}" required maxlength="40" autocomplete="off"></label>
       <fieldset><legend>분류</legend>${radios('cat', CATS.map(c => c.k), d.cat, true)}</fieldset>
@@ -1402,7 +1402,7 @@ function renderSettings() {
     guest: '<p class="hint">보기만 할 땐 연결 필요 없음<br>친구는 받은 초대 링크로 들어오면 됨</p>',
   }[mode];
   view.innerHTML = `<div class="pane">
-    <div class="topbar"><button type="button" class="back" data-act="back"><span aria-hidden="true">←</span>목록</button><span>연결</span></div>
+    <div class="topbar"><button type="button" class="back" data-act="back"><span aria-hidden="true"></span>목록</button><span>연결</span></div>
     <div class="scroll"><form class="form" id="s">
       ${head}
       <label><span class="lbl">내 이름 (평점에 붙음, 서로 다르게)</span><input type="text" id="s-who" value="${esc(S.who)}" maxlength="20" placeholder="예: 진혁" autocomplete="off"></label>

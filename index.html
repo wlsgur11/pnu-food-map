@@ -8,11 +8,18 @@
 <meta name="description" content="부산대역에서 장전역까지, 둘이 같이 채우는 맛집 지도">
 <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=23">
+<link rel="stylesheet" href="style.css?v=27">
 </head>
 <body>
+<!--
+THESIS: 지도가 주인공이고 조작은 전부 그 위에 뜬 유리판. 불투명 사이드바 + 카드 목록 배치를 거부.
+OWN-WORLD: iOS Liquid Glass. 반투명 흰 유리(blur 28 + 채도), 위쪽 빛 반사 테두리, 부드러운 그림자, 시트 28 / 묶음 목록 16 / 캡슐 조작, 회색 채움 세그먼트. 포인트는 1호선 주황 하나.
+STORY: 둘이 지도에서 가게를 훑고, 호버 카드 사진과 메뉴로 고르고, 다녀와서 도장과 별점을 남긴다.
+FIRST VIEWPORT: 왼쪽 유리 시트(큰 제목, 숫자, 세그먼트 탭, 코스 카드), 위 가운데 유리 검색 캡슐, 오른쪽 위 유리 컨트롤, 뒤로 흐리게 비치는 지도.
+FORM: 사용자가 정한 방향(Liquid Glass, 둥근 모서리). 뽑기 없음.
+FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md
+-->
 <div id="map" aria-label="지도"></div>
 
 <div class="msearch" role="search">
@@ -23,8 +30,8 @@
 <aside class="panel" id="panel" data-sheet="mid">
   <button class="handle" id="handle" type="button" aria-label="패널 크기 바꾸기"><i></i></button>
   <header class="head">
-    <p class="eyebrow"><span class="l1">1</span>부산대역 ↔ 장전역<span class="sep">|</span>금정구 장전동</p>
     <h1>부산대 밥지도</h1>
+    <p class="sub-line"><span class="l1">1</span>부산대역에서 장전역까지<span class="sep">|</span>금정구 장전동</p>
     <button class="me" id="me" type="button">연결</button>
     <dl class="kpis">
       <div><dt>가봄</dt><dd id="k-done">0</dd></div>
@@ -46,6 +53,6 @@
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
-<script src="app.js?v=23"></script>
+<script src="app.js?v=26"></script>
 </body>
 </html>
