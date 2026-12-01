@@ -8,7 +8,6 @@
 const SUPABASE_URL = 'https://yxjznlqwkvsmmmuecpns.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_MHlSRAh9GN-5mJju-QmnYw_uTJ6H09u';
 const KAKAO_KEY = '708da03c33f8017e205e4429d2b50492';
-const ROUTER = 'https://routing.openstreetmap.de/routed-foot/route/v1/driving'; // OSM 도보 길찾기 (키 없음)
 
 const CATS = [
   { k: '한식', c: '#d4492f' },
@@ -90,8 +89,6 @@ const S = {
   live: 'off',
   sort: store.get('sort') || 'score',
   mode: 'flat', // flat | 3d
-  route: null, // { from, toKey, dist, min }
-  pickFrom: null, // '다른 가게에서' 고르는 중이면 목적지 key
 };
 const claimed = () => new Set(S.places.map(p => p.publicId).filter(Boolean));
 const find = key => (key?.startsWith('pub:') ? S.pubById.get(key.slice(4)) : S.places.find(p => p.id === key));
@@ -308,93 +305,6 @@ function courseItems(c) {
     .map(x => x[1]);
 }
 
-/* ---------- 길찾기 (도보) ---------- */
-const EMPTY = { type: 'FeatureCollection', features: [] };
-const INK = '#15171a';
-let fromPin = null;
-let routeAnim = 0;
-
-const kakaoRoute = (p, from) => (from
-  ? `https://map.kakao.com/link/from/${encodeURIComponent(from.name)},${from.lat},${from.lng}/to/${encodeURIComponent(p.name)},${p.lat},${p.lng}`
-  : `https://map.kakao.com/link/to/${encodeURIComponent(p.name)},${p.lat},${p.lng}`);
-
-function routeText() {
-  const r = S.route;
-  if (S.pickFrom) return '지도에서 출발할 가게 누르기';
-  if (!r || r.toKey !== S.sel) return '출발점 고르면 걸어서 몇 분인지 길로 보여줌';
-  if (r.busy) return `${esc(r.from.name)}에서 길 찾는 중`;
-  return `<b>${esc(r.from.name)}에서 도보 ${r.min}분</b><em>${fmt(Math.round(r.dist))}m</em>`;
-}
-function paintRoute() {
-  const out = $('#route-out');
-  if (!out) return;
-  out.innerHTML = routeText();
-  out.classList.toggle('busy', !!(S.pickFrom || S.route?.busy));
-  const p = find(S.sel);
-  const a = $('.route-kakao');
-  if (p && a) a.href = kakaoRoute(p, S.route?.toKey === S.sel && !S.route.busy ? S.route.from : null);
-  view.querySelectorAll('[data-from]').forEach(b => b.setAttribute('aria-pressed', String(
-    (b.dataset.from === 'pick' && !!S.pickFrom) || (S.route?.toKey === S.sel && S.route.from.name === (b.dataset.from === 'me' ? '내 위치' : b.dataset.from)))));
-}
-function routeHTML(p) {
-  return `<section class="route">
-    <h3>여기까지 걸어서</h3>
-    <div class="from">${[LAB, ...STATIONS].map(s => `<button type="button" data-from="${s.name}">${s.name}</button>`).join('')}<button type="button" data-from="me">내 위치</button><button type="button" data-from="pick">다른 가게</button></div>
-    <p class="route-out" id="route-out">${routeText()}</p>
-    <a class="route-kakao" href="${kakaoRoute(p, null)}" target="_blank" rel="noopener">카카오맵 길찾기 (버스, 지하철 포함)</a>
-  </section>`;
-}
-
-async function findRoute(from, toKey) {
-  const to = find(toKey);
-  if (!to) return;
-  const job = { from, toKey, busy: true };
-  S.route = job;
-  paintRoute();
-  try {
-    const r = await fetch(`${ROUTER}/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson`).then(x => x.json());
-    if (r.code !== 'Ok' || !r.routes?.length) throw new Error('no route');
-    if (S.route !== job) return; // 그사이 다른 출발점을 고름
-    const best = r.routes[0];
-    Object.assign(job, { busy: false, dist: best.distance, min: Math.max(1, Math.round(best.duration / 60)) });
-    map.getSource('route').setData(best.geometry);
-    drawIn();
-    fromPin ??= new maplibregl.Marker({ element: Object.assign(document.createElement('div'), { className: 'from-pin', innerHTML: '<span>출발</span>' }), anchor: 'bottom' });
-    fromPin.setLngLat([from.lng, from.lat]).addTo(map);
-    const b = new maplibregl.LngLatBounds();
-    best.geometry.coordinates.forEach(c => b.extend(c));
-    const p = pad();
-    map.fitBounds(b, { padding: { top: p.top + 40, left: p.left + 20, right: p.right + 20, bottom: p.bottom + 20 }, maxZoom: 17.5, duration: REDUCE ? 0 : 900 });
-  } catch {
-    if (S.route === job) S.route = null;
-    toast('길을 못 찾음. 잠시 뒤 다시', true);
-  }
-  paintRoute();
-}
-
-// 출발점에서 가게까지 선이 그려지듯 나타남
-function drawIn() {
-  cancelAnimationFrame(routeAnim);
-  const t0 = performance.now();
-  const D = REDUCE ? 1 : 1000;
-  const step = now => {
-    const t = Math.min(1, (now - t0) / D);
-    const e = 1 - Math.pow(1 - t, 3);
-    map.setPaintProperty('route-line', 'line-gradient', ['step', ['line-progress'], INK, Math.max(e, 1e-6), 'rgba(21,23,26,0)']);
-    if (t < 1) routeAnim = requestAnimationFrame(step);
-  };
-  routeAnim = requestAnimationFrame(step);
-}
-
-function clearRoute() {
-  S.route = null;
-  S.pickFrom = null;
-  document.body.classList.remove('picking-from');
-  cancelAnimationFrame(routeAnim);
-  map.getSource('route')?.setData(EMPTY);
-  fromPin?.remove();
-}
-
 /* ---------- 지도 ---------- */
 const map = new maplibregl.Map({
   container: 'map',
@@ -539,15 +449,6 @@ function setupLayers() {
     layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': 11, 'text-anchor': 'top', 'text-offset': [0, .8], 'text-optional': true },
     paint: { 'text-color': '#5b6068', 'text-halo-color': '#fff', 'text-halo-width': 1.2 },
   });
-  map.addSource('route', { type: 'geojson', data: EMPTY, lineMetrics: true });
-  map.addLayer({
-    id: 'route-casing', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' },
-    paint: { 'line-color': '#ffffff', 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 6, 18, 12] },
-  }, 'pub-dot');
-  map.addLayer({
-    id: 'route-line', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' },
-    paint: { 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 3, 18, 6], 'line-gradient': ['step', ['line-progress'], INK, 1e-6, 'rgba(21,23,26,0)'] },
-  }, 'pub-dot');
 
   map.on('click', 'pub-dot', e => select('pub:' + e.features[0].properties.id));
   map.on('mousemove', 'pub-dot', e => {
@@ -714,9 +615,9 @@ function refresh() {
 }
 
 function go(v) {
-  S.view = v;
+  S.view = panel.dataset.view = v; // 첫 화면(list)이 아니면 위 제목, 숫자 줄을 숨김 (style.css)
   if (v !== 'form') { dropDraftPin(); S.draft = null; }
-  if (v === 'list' || v === 'form' || v === 'course') { S.sel = null; showRing(null); clearRoute(); }
+  if (v === 'list' || v === 'form' || v === 'course') { S.sel = null; showRing(null); }
   if (v === 'list' || v === 'form' || v === 'settings') { S.course = null; clearCoursePins(); }
   if (v !== 'detail') closeKakao();
   ({ list: renderListShell, detail: renderDetail, form: renderForm, settings: renderSettings, course: renderCourse })[v]();
@@ -868,7 +769,7 @@ function renderCourse(fit = true) {
   const done = items.filter(isDone).length;
   const clear = items.length && done === items.length;
   view.innerHTML = `<div class="pane">
-    <div class="topbar"><button type="button" class="back" data-act="courses">← 코스</button><span>${done}/${items.length} 도장</span></div>
+    <div class="topbar"><button type="button" class="back" data-act="courses"><span aria-hidden="true">←</span>코스</button><span>${done}/${items.length} 도장</span></div>
     <header class="dhead">
       <p class="cat">${c.d}</p>
       <h2>${c.t}${clear ? '<span class="cleared">클리어</span>' : ''}</h2>
@@ -1052,17 +953,19 @@ function badges(p) {
 }
 
 // 메뉴, 리뷰 원문은 카카오가 저장, 가공을 막아서 여기 못 넣음. 대신 오른쪽 카카오 패널(폰은 탭)로 안내
-const kakaoHint = () => (narrow() ? '위 카카오맵 탭의 메뉴, 후기에서 보기' : '오른쪽 카카오맵 패널의 메뉴, 후기에서 보기');
+const kakaoAt = () => (narrow() ? '카카오맵 탭' : '오른쪽 카카오 패널');
+const placeAt = p => `${p.addr || ''}${p.floor ? ` ${p.floor}층` : ''}`.trim();
+const row = (k, v) => (v ? `<div><dt>${k}</dt><dd>${v}</dd></div>` : '');
+const soft = t => `<span class="soft">${t}</span>`;
 function infoPub(p) {
   const m = p.extra?.metro;
   return `<div class="detail">
     <dl class="facts">
-      <div><dt>메뉴 종류</dt><dd>${esc(summary(p))}</dd></div>
-      <div><dt>추천 메뉴</dt><dd>${m ? `${esc(m.menu)}<small>1호선 추천</small>` : '<small>카카오에서 보기</small>'}</dd></div>
-      <div><dt>교육원에서</dt><dd>걸어서 ${labMin(p)}분</dd></div>
+      ${row('추천 메뉴', m ? `${esc(m.menu)}<small>부산교통공사 역주변 맛집 (2022)</small>` : soft(`${kakaoAt()}의 메뉴`))}
+      ${row('리뷰 요약', soft(`${kakaoAt()} 맨 위`))}
+      ${row('위치', esc(placeAt(p)))}
+      ${row('전화', m?.tel && `${esc(m.tel)}<small>2022년 기준</small>`)}
     </dl>
-    <p class="hint">추천 메뉴, 별점, 리뷰 요약은 ${kakaoHint()}${m?.tel ? ` | 전화 ${esc(m.tel)} (2022)` : ''}</p>
-    ${routeHTML(p)}
     <div class="acts">
       <button type="button" class="btn primary" data-act="stamp">도장 찍기 (가봤음)</button>
       <button type="button" class="btn" data-act="adopt">가볼 곳에 추가</button>
@@ -1077,11 +980,11 @@ function infoOurs(p) {
   const rates = Object.entries(p.ratings || {});
   return `<div class="detail">
     <dl class="facts">
-      <div><dt>추천 메뉴</dt><dd>${esc(p.menu || summary(p)) || '-'}</dd></div>
-      <div><dt>1인 가격</dt><dd>${esc(p.price) || '-'}</dd></div>
-      <div><dt>교육원에서</dt><dd>걸어서 ${labMin(p)}분</dd></div>
+      ${row('추천 메뉴', esc(p.menu || summary(p)) || '-')}
+      ${row('1인 가격', esc(p.price) || '-')}
+      ${row('리뷰 요약', p.status === 'want' && soft(`${kakaoAt()} 맨 위`))}
+      ${row('위치', esc(placeAt(p)))}
     </dl>
-    ${p.status === 'want' ? `<p class="hint">리뷰 요약, 카카오 별점은 ${kakaoHint()}</p>` : ''}
     ${p.tags?.length ? `<p class="tags">${p.tags.map(t => `<span>${esc(t)}</span>`).join('')}</p>` : ''}
     <section class="rates">
       <h3>우리 별점<b>${a ? a.toFixed(1) : '-'}</b></h3>
@@ -1091,7 +994,6 @@ function infoOurs(p) {
         ${r.note ? `<p>${esc(r.note)}</p>` : ''}
       </div>`).join('') : '<p class="none">아직 평점 없음</p>'}
     </section>
-    ${routeHTML(p)}
     ${p.status === 'want' ? '<div class="acts"><button type="button" class="btn primary wide" data-act="stamp">도장 찍기 (가봤음)</button></div>' : ''}
     <div class="acts">
       <button type="button" class="btn" data-act="edit">${p.ratings?.[S.who] ? '수정' : '수정, 내 평점'}</button>
@@ -1108,12 +1010,12 @@ function renderDetail() {
   if (wide) { S.sub = 'info'; openKakao(p); }
   const k = S.sub === 'kakao';
   view.innerHTML = `<div class="pane">
-    <div class="topbar"><button type="button" class="back" data-act="back">← ${S.course ? '코스' : '목록'}</button><span>${p.pub ? '공공데이터' : p.status === 'want' ? '가볼 곳' : '가봄'}</span></div>
+    <div class="topbar"><button type="button" class="back" data-act="back"><span aria-hidden="true">←</span>${S.course ? '코스' : '목록'}</button><span>${p.pub ? '공공데이터' : p.status === 'want' ? '가볼 곳' : '가봄'}</span></div>
     <header class="dhead">
       <p class="cat" style="--c:${COLOR[p.cat] || '#999'}"><i></i>${esc(p.cat)}${p.pub ? ` | ${esc(p.sub)}` : ''}</p>
       <h2>${esc(p.name)}${isDone(p) ? '<span class="cleared">도장</span>' : ''}</h2>
       <p class="sumline">${esc(summary(p))}</p>
-      <p class="where">${esc(p.addr || '')}${p.floor ? ` ${esc(p.floor)}층` : ''}<span>${esc(walk(p))} (걸어서)</span></p>
+      <p class="walkbig" title="OSM 도보 길 기준"><b>${labMin(p)}<em>분</em></b><small>교육원에서 걸어서</small></p>
       ${badges(p)}
     </header>
     ${wide ? '' : `<div class="tabs" role="tablist">
@@ -1146,7 +1048,7 @@ function renderForm() {
   const d = S.draft;
   const mine = d.ratings?.[S.who] || {};
   view.innerHTML = `<div class="pane">
-    <div class="topbar"><button type="button" class="back" data-act="cancel">← 취소</button><span>${d.id ? '수정' : '새 맛집'}</span></div>
+    <div class="topbar"><button type="button" class="back" data-act="cancel"><span aria-hidden="true">←</span>취소</button><span>${d.id ? '수정' : '새 맛집'}</span></div>
     <div class="scroll"><form class="form" id="f" novalidate>
       <label><span class="lbl">이름</span><input type="text" id="f-name" name="name" value="${esc(d.name)}" required maxlength="40" autocomplete="off"></label>
       <fieldset><legend>분류</legend>${radios('cat', CATS.map(c => c.k), d.cat, true)}</fieldset>
@@ -1213,7 +1115,7 @@ function renderSettings() {
     guest: '<p class="hint">보기만 할 땐 연결 필요 없음<br>친구는 받은 초대 링크로 들어오면 됨</p>',
   }[mode];
   view.innerHTML = `<div class="pane">
-    <div class="topbar"><button type="button" class="back" data-act="back">← 목록</button><span>연결</span></div>
+    <div class="topbar"><button type="button" class="back" data-act="back"><span aria-hidden="true">←</span>목록</button><span>연결</span></div>
     <div class="scroll"><form class="form" id="s">
       ${head}
       <label><span class="lbl">내 이름 (평점에 붙음, 서로 다르게)</span><input type="text" id="s-who" value="${esc(S.who)}" maxlength="20" placeholder="예: 진혁" autocomplete="off"></label>
@@ -1260,17 +1162,9 @@ async function connect(e) {
 function select(key) {
   const p = find(key);
   if (!p || S.view === 'form') return; // 입력 중엔 지도 클릭이 위치 찍기
-  if (S.pickFrom && key !== S.pickFrom) { // '다른 가게'에서 출발: 누른 곳을 출발점으로
-    const to = S.pickFrom;
-    S.pickFrom = null;
-    document.body.classList.remove('picking-from');
-    if (narrow()) sheet('mid');
-    findRoute({ name: p.name, lng: p.lng, lat: p.lat }, to);
-    return;
-  }
-  if (S.sel !== key) { S.sub = 'info'; clearRoute(); }
+  if (S.sel !== key) S.sub = 'info';
   S.sel = key;
-  S.view = 'detail';
+  S.view = panel.dataset.view = 'detail';
   renderDetail();
   showRing(p);
   syncPins();
@@ -1287,38 +1181,11 @@ function startDraft(base) {
 
 /* 이벤트: 패널 안 클릭은 전부 여기서 */
 view.addEventListener('click', async e => {
-  const t = e.target.closest('[data-tab],[data-sub],[data-cat],[data-id],[data-act],[data-from],[data-course],[data-stamp],[data-rate]');
+  const t = e.target.closest('[data-tab],[data-sub],[data-cat],[data-id],[data-act],[data-course],[data-stamp],[data-rate]');
   if (!t) return;
   if (t.dataset.rate) { quickRate(t.dataset.rid, Number(t.dataset.rate)); return; }
   if (t.dataset.course) { S.course = t.dataset.course; go('course'); return; }
   if (t.dataset.stamp) { stampPlace(t.dataset.stamp, t); return; }
-  if (t.dataset.from) {
-    const to = S.sel;
-    const f = t.dataset.from;
-    if (f === 'pick') {
-      S.route = null;
-      S.pickFrom = S.pickFrom ? null : to;
-      document.body.classList.toggle('picking-from', !!S.pickFrom);
-      if (S.pickFrom) { toast('지도에서 출발할 가게 누르기'); if (narrow()) sheet('min'); }
-      paintRoute();
-      return;
-    }
-    S.pickFrom = null;
-    document.body.classList.remove('picking-from');
-    if (f === 'me') {
-      if (!navigator.geolocation) { toast('이 브라우저는 위치를 못 씀', true); return; }
-      S.route = { from: { name: '내 위치' }, toKey: to, busy: true };
-      paintRoute();
-      navigator.geolocation.getCurrentPosition(
-        pos => findRoute({ name: '내 위치', lng: pos.coords.longitude, lat: pos.coords.latitude }, to),
-        () => { S.route = null; paintRoute(); toast('위치 권한을 허용해야 함', true); },
-        { enableHighAccuracy: true, timeout: 10000 });
-      return;
-    }
-    const s = [LAB, ...STATIONS].find(x => x.name === f);
-    findRoute({ name: s.name, lng: s.lng, lat: s.lat }, to);
-    return;
-  }
   if (t.dataset.tab) { S.tab = t.dataset.tab; renderListShell(); syncDots(); return; }
   if (t.dataset.sub) {
     S.sub = t.dataset.sub;
