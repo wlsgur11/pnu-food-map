@@ -976,7 +976,18 @@ async function openKakao(p) {
   $('#kbody').innerHTML = id
     ? `<iframe class="kframe" src="https://place.map.kakao.com/${encodeURIComponent(id)}" title="카카오맵 ${esc(p.name)}"></iframe>`
     : `<div class="empty"><b>카카오맵에서 못 찾음</b><span>새로 생겼거나 이름이 다를 수 있음</span><a class="btn" href="${kakaoSearch(p)}" target="_blank" rel="noopener">카카오맵에서 직접 찾기</a></div>`;
+  fitFrame();
 }
+// 카카오 장소 페이지는 좁으면 오른쪽이 잘림. 540px 로 그린 뒤 패널 폭에 맞게 줄여서 다 보이게
+const FRAME_W = 540;
+function fitFrame() {
+  const f = $('#kbody .kframe');
+  if (!f) return;
+  const box = $('#kbody');
+  const s = Math.min(1, box.clientWidth / FRAME_W);
+  Object.assign(f.style, { flex: 'none', width: `${FRAME_W}px`, height: `${box.clientHeight / s}px`, transform: `scale(${s})`, transformOrigin: '0 0' });
+}
+addEventListener('resize', fitFrame);
 function closeKakao() {
   if (kpanel.hidden) return;
   kpanel.hidden = true;

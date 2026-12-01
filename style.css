@@ -462,7 +462,7 @@ h1 {
   position: fixed; z-index: 5;
   top: max(16px, env(safe-area-inset-top)); bottom: max(16px, env(safe-area-inset-bottom));
   left: calc(max(16px, env(safe-area-inset-left)) + var(--panel-w) + 12px);
-  width: min(480px, calc(100vw - var(--panel-w) - 80px));
+  width: min(440px, calc(100vw - var(--panel-w) - 80px));
   display: flex; flex-direction: column;
   background: var(--panel); border: 1px solid var(--ink); box-shadow: 8px 8px 0 rgba(21, 23, 26, .07);
   animation: slide-in .45s var(--ease) both;
@@ -472,7 +472,7 @@ h1 {
 .kbar b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; }
 .kbar a, .kbar button { height: 30px; padding: 0 10px; border: 1px solid var(--line); background: var(--panel); font-size: 12px; font-weight: 700; color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; }
 .kbar a:hover, .kbar button:hover { border-color: var(--ink); }
-.kbody { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.kbody { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .kbody .kframe { flex: 1; }
 
 /* 가볼 곳 핀은 작게, 가본 곳(도장)만 크게 */
