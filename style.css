@@ -331,7 +331,7 @@ h1 {
 .from-pin span { display: block; padding: 3px 7px; background: var(--ink); color: #fff; font-size: 11px; font-weight: 800; animation: fade .3s ease both; }
 .picking-from .maplibregl-canvas { cursor: crosshair; }
 
-/* 지도 모양 버튼 (지도 / 3D / 위성) */
+/* 지도 모양 버튼 (지도 / 3D) */
 .modes { display: flex; flex-direction: column; margin-top: 8px !important; border: 1px solid var(--ink); background: var(--panel); }
 .modes button { width: 34px; height: 30px; padding: 0; border: 0; background: none; font: 700 11px var(--font); color: var(--ink); }
 .modes button + button { border-top: 1px solid var(--line); }

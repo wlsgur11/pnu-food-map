@@ -8,7 +8,6 @@
 const SUPABASE_URL = 'https://yxjznlqwkvsmmmuecpns.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_MHlSRAh9GN-5mJju-QmnYw_uTJ6H09u';
 const KAKAO_KEY = '708da03c33f8017e205e4429d2b50492';
-const VWORLD_KEY = ''; // 브이월드(국토교통부) 위성지도 키. 비어 있으면 위성 버튼 숨김
 const ROUTER = 'https://routing.openstreetmap.de/routed-foot/route/v1/driving'; // OSM 도보 길찾기 (키 없음)
 
 const CATS = [
@@ -86,7 +85,7 @@ const S = {
   invite: null, // 초대 링크로 들어왔을 때 키
   live: 'off',
   sort: store.get('sort') || 'score',
-  mode: 'flat', // flat | 3d | sat
+  mode: 'flat', // flat | 3d
   route: null, // { from, toKey, dist, min }
   pickFrom: null, // '다른 가게에서' 고르는 중이면 목적지 key
 };
@@ -319,10 +318,10 @@ function visibleBox() { // 패널에 가린 부분 빼고 실제로 보이는 �
   return { b, c: b.getCenter() };
 }
 
-/* 지도 모양: 기본 / 3D / 위성 */
+/* 지도 모양: 기본 / 3D */
 const modeCtl = document.createElement('div');
 modeCtl.className = 'maplibregl-ctrl modes';
-modeCtl.innerHTML = [['flat', '지도'], ['3d', '3D'], ...(VWORLD_KEY ? [['sat', '위성']] : [])]
+modeCtl.innerHTML = [['flat', '지도'], ['3d', '3D']]
   .map(([m, t]) => `<button type="button" data-mode="${m}" aria-pressed="${m === 'flat'}">${t}</button>`).join('');
 map.addControl({ onAdd: () => modeCtl, onRemove: () => modeCtl.remove() }, 'top-right');
 modeCtl.addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (b) setMode(b.dataset.mode); });
@@ -332,7 +331,6 @@ function setMode(m) {
   const three = m === '3d';
   map.setLayoutProperty('building-3d', 'visibility', three ? 'visible' : 'none');
   map.setLayoutProperty('building', 'visibility', three ? 'none' : 'visible');
-  if (map.getLayer('sat')) map.setLayoutProperty('sat', 'visibility', m === 'sat' ? 'visible' : 'none');
   three ? map.dragRotate.enable() : map.dragRotate.disable();
   map.easeTo({ pitch: three ? 58 : 0, bearing: three ? -20 : 0, zoom: three ? Math.max(map.getZoom(), 16.3) : map.getZoom(), padding: pad(), duration: REDUCE ? 0 : 1400 });
   modeCtl.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
@@ -365,20 +363,11 @@ map.on('style.load', () => {
   for (const [id, k, v] of paint) if (map.getLayer(id)) map.setPaintProperty(id, k, v);
   const layers = map.getStyle().layers;
   const firstLabel = layers.find(l => l.type === 'symbol')?.id;
-  const firstRoad = layers.find(l => l['source-layer'] === 'transportation')?.id;
   map.addLayer({
     id: 'campus', type: 'fill', source: 'openmaptiles', 'source-layer': 'landuse',
     filter: ['in', ['get', 'class'], ['literal', ['university', 'college']]],
     paint: { 'fill-color': '#e3e8ef' },
   }, 'building');
-  if (VWORLD_KEY) {
-    map.addSource('sat', {
-      type: 'raster', tileSize: 256, maxzoom: 19,
-      tiles: [`https://api.vworld.kr/req/wmts/1.0.0/${VWORLD_KEY}/Satellite/{z}/{y}/{x}.jpeg`],
-      attribution: '위성사진 © 브이월드(국토교통부)',
-    });
-    map.addLayer({ id: 'sat', type: 'raster', source: 'sat', layout: { visibility: 'none' }, paint: { 'raster-fade-duration': 300 } }, firstRoad);
-  }
   // 3D 건물: 높이만큼 세움. 줌인할 때 땅에서 솟아오르게 높이도 줌에 맞춰 키움
   map.addLayer({
     id: 'building-3d', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', minzoom: 14,
