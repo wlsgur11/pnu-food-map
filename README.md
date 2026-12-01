@@ -47,7 +47,12 @@
 
 ## 사진 (한 번만)
 
-호버 카드와 상세 맨 위에 사진. 우리가 올린 사진이 먼저, 없으면 카카오 이미지 검색 썸네일을 "참고 사진"으로.
+호버 카드와 상세 맨 위에 사진. 우리가 올린 사진이 먼저, 없으면 메뉴 종류별 예시 사진(가게 실제 사진 아님).
+상세에는 카카오 이미지 검색 썸네일을 "이 가게 참고 사진"으로 작게 같이 띄움.
+
+- 메뉴 예시 사진: `img/menu/*.jpg` 38장 (Openverse 에서 고른 CC BY, CC BY-SA, CC0 사진을 640px 로 줄임)
+  - 사진가, 라이선스, 원본 링크는 `data/menu-photos.json`, 상세 사진 아래에도 표시
+  - 가게를 어느 사진에 붙일지는 `app.js` 의 `MENU_RULES` (가게 이름, 카카오 분류, 상가정보 업종으로 찾음)
 
 1. 우리 사진: SQL Editor 에 `supabase/photos.sql` 붙여넣고 Run (암호 줄 없음)
 2. 참고 사진: Supabase > Edge Functions > Deploy a new function > Via Editor

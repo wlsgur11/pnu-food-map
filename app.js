@@ -72,6 +72,7 @@ const S = {
   links: new Map(), // 가게 ref -> 카카오 장소 id
   wByCoord: new Map(), // 좌표 -> 교육원 도보 분 (같은 건물에 있는 우리 기록용)
   bld: null, // 실제 건물 (data/buildings.json). 없으면 OSM 건물로
+  menuPhotos: null, // 메뉴 종류 -> 예시 사진 출처 (data/menu-photos.json)
   kk: new Map(), // 공공데이터 id -> { leaf: 카카오 분류(대표 메뉴), id }. 메모리에만 (카카오 규정: 검색 결과 저장 금지)
   kkState: 'idle', // idle | loading | done | off
   course: null, // 보고 있는 코스 id
@@ -186,11 +187,37 @@ function refPhoto(p) {
   if (!refData.has(q)) refData.set(q, fetch(`${PHOTO_FN}?q=${encodeURIComponent(q)}`).then(r => (r.ok ? r.json() : []), () => []).then(a => a[0] || null));
   return refData.get(q);
 }
+// 메뉴 종류별 예시 사진 (가게 실제 사진 아님). 가게 이름, 카카오 분류, 우리 메뉴로 먼저 찾고, 없으면 상가정보 업종, 분류로
+const MENU_RULES = [
+  ['malatang', /마라|훠궈/], ['ramen', /라멘|라면/], ['udon', /우동|소바|메밀/], ['tonkatsu', /돈까스|돈가스|카츠|가츠|경양식/],
+  ['sushi', /초밥|스시|오마카세/], ['sashimi', /횟집|사시미|활어|생선회|연어|(^|[\s,/|])회($|[\s,/|])/], ['donburi', /덮밥|돈부리|규동|사케동|텐동|일식 가정식|일본 가정식/],
+  ['curry', /카레|커리/], ['chinese', /짜장|짬뽕|탕수육|중식|중국|딤섬|양꼬치/], ['pho', /쌀국수|베트남|분짜|반미|팟타이|태국|동남아|아시안/],
+  ['gukbap', /국밥|순대국|순댓국|수육|설렁탕|곰탕/], ['gopchang', /곱창|막창|대창/], ['jokbal', /족발|보쌈/], ['naengmyeon', /냉면|밀면/],
+  ['kalguksu', /칼국수|국수|수제비|면옥/], ['jjigae', /찌개|전골|해장|감자탕|부대|국\/탕|탕$/], ['kimbap', /김밥/], ['mandu', /만두/],
+  ['tteokbokki', /떡볶이|분식/], ['chicken', /치킨|통닭|닭강정/], ['pizza', /피자/], ['burger', /버거/], ['steak', /스테이크/],
+  ['sandwich', /샌드위치|토스트|샐러드|포케|브런치/], ['pasta', /파스타|스파게티|이탈리|양식/], ['dak', /닭갈비|찜닭|닭|오리고기|오리구이|훈제오리|백숙/],
+  ['samgyeopsal', /삼겹|고기|구이|갈비|목살|숯불|돼지|뒷고기|소고기|한우|육류/], ['seafood', /해산물|조개|해물|아구|아귀|낙지|쭈꾸미|주꾸미|복 요리|장어|생선/],
+  ['beer', /호프|맥주|비어|펍/], ['makgeolli', /막걸리|전집|파전|민속주점/], ['izakaya', /이자카야|주점|포차|술집|사케|꼬치|와인|바$/],
+  ['coffee', /카페|커피|에스프레소/], ['bread', /빵|베이커리|도넛|제과|크로플|와플|베이글/], ['cake', /케이크|디저트|마카롱|타르트|쿠키|푸딩/],
+  ['bingsu', /빙수|아이스크림|젤라또|요거/], ['tteok', /떡|한과/], ['bibimbap', /비빔밥/], ['baekban', /백반|한정식|정식|한식|밥|뷔페|도시락/],
+];
+const MENU_BY_CAT = { 한식: 'baekban', 중식: 'chinese', 일식: 'sushi', 양식: 'pasta', 아시안: 'pho', 분식: 'tteokbokki', 간식: 'sandwich', 디저트: 'cake', 술집: 'izakaya' };
+function menuKey(p) {
+  const pub = pubOf(p);
+  const first = `${p.name} ${(pub && S.kk.get(pub.id)?.leaf) || ''} ${p.menu || ''} ${pub?.extra?.metro?.menu || ''}`;
+  const then = `${pub?.sub || ''}`;
+  for (const t of [first, then]) for (const [k, re] of MENU_RULES) if (re.test(t)) return k;
+  return MENU_BY_CAT[p.cat] || 'baekban';
+}
+const menuPhoto = p => {
+  const k = menuKey(p);
+  return S.menuPhotos?.[k] && { src: `img/menu/${k}.jpg`, credit: S.menuPhotos[k] };
+};
+// 사진 순서: 우리 사진 > 메뉴 예시. 카카오 검색 참고 사진은 상세에서만 작게
 async function photoFor(p) {
   const mine = await ourPhoto(p);
   if (mine) return { src: mine, ours: true, by: p.photoBy };
-  const r = await refPhoto(p);
-  return r && { src: r.thumb, site: r.site, doc: r.doc };
+  return menuPhoto(p);
 }
 // 폰 사진을 긴 쪽 720px JPEG 로 줄여서 올림 (100KB 안팎)
 async function uploadPhoto(id, file) {
@@ -741,8 +768,8 @@ function showTip(p, x, y) {
     photoFor(p).then(ph => {
       const box = tip.querySelector('.t-img');
       if (!ph || tip.dataset.k !== k || tip.hidden || !box) return;
-      box.className = `t-img${ph.ours ? '' : ' ref'}`;
-      box.innerHTML = `<img src="${esc(ph.src)}" alt=""><em>${ph.ours ? '우리 사진' : `참고 사진 | ${esc(ph.site || '웹')}`}</em>`;
+      box.className = 't-img';
+      box.innerHTML = `<img src="${esc(ph.src)}" alt=""><em>${ph.ours ? '우리 사진' : '메뉴 예시 사진'}</em>`;
       box.hidden = false;
     });
   }
@@ -1106,6 +1133,16 @@ function closeKakao() {
   $('#kbody').innerHTML = '';
 }
 $('#kclose').addEventListener('click', closeKakao);
+function foldKakao(on) {
+  kpanel.classList.toggle('folded', on);
+  const b = $('#kfold');
+  b.textContent = on ? '카카오맵 펼치기' : '접기';
+  b.setAttribute('aria-expanded', String(!on));
+  store.set('kfold', on ? '1' : null);
+  if (!on) requestAnimationFrame(fitFrame);
+}
+$('#kfold').addEventListener('click', () => foldKakao(!kpanel.classList.contains('folded')));
+foldKakao(store.get('kfold') === '1');
 
 function celebrate(title) {
   const el = document.createElement('div');
@@ -1261,11 +1298,18 @@ function renderDetail() {
 async function fillPhoto(p) {
   const ph = await photoFor(p);
   const fig = $('#dphoto');
-  if (!ph || !fig || S.sel !== keyOf(p)) return;
-  fig.className = `dphoto${ph.ours ? '' : ' ref'}`;
-  fig.innerHTML = `<img src="${esc(ph.src)}" alt="${esc(p.name)} 사진"><figcaption>${ph.ours
-    ? `우리 사진${ph.by ? ` | ${esc(ph.by)}` : ''}`
-    : `참고 사진 (카카오 이미지 검색, 엉뚱할 수 있음) | <a href="${esc(ph.doc)}" target="_blank" rel="noopener">${esc(ph.site || '출처')}</a>`}</figcaption>`;
+  if (!fig || S.sel !== keyOf(p)) return;
+  if (ph) {
+    const c = ph.credit;
+    fig.innerHTML = `<img src="${esc(ph.src)}" alt="${esc(p.name)} ${ph.ours ? '사진' : '메뉴 예시 사진'}"><figcaption>${ph.ours
+      ? `우리 사진${ph.by ? ` | ${esc(ph.by)}` : ''}`
+      : `메뉴 예시 (이 가게 사진 아님) | 사진 <a href="${esc(c.src)}" target="_blank" rel="noopener">${esc(c.by)}</a>, <a href="${esc(c.licenseUrl)}" target="_blank" rel="noopener">${esc(c.license)}</a>`}</figcaption>`;
+    fig.hidden = false;
+  }
+  if (ph?.ours) return;
+  const r = await refPhoto(p); // 이 가게 진짜 사진일 수도 있는 카카오 검색 썸네일 (저장 안 함)
+  if (!r || S.sel !== keyOf(p) || !$('#dphoto')) return;
+  fig.insertAdjacentHTML('beforeend', `<p class="refrow"><img src="${esc(r.thumb)}" alt=""><span>이 가게 참고 사진 (카카오 이미지 검색, 엉뚱할 수 있음)<br><a href="${esc(r.doc)}" target="_blank" rel="noopener">${esc(r.site || '출처')}</a></span></p>`);
   fig.hidden = false;
 }
 
@@ -1598,6 +1642,7 @@ refresh();
     });
     S.bld = j;
   }).catch(x => console.warn('건물 데이터 없음', x));
+  fetch('data/menu-photos.json').then(r => r.json()).then(j => { S.menuPhotos = j.photos; }).catch(() => {});
   const pubLoad = fetch('data/public.json').then(r => r.json()).then(j => {
     S.asOf = j.asOf.replace(/^(\d{4})(\d{2})$/, '$1.$2');
     S.pub = j.rows.map(([id, name, cat, sub, lng, lat, addr, floor, extra]) => ({ id, name, cat, sub, lng, lat, addr, floor, extra: extra || {}, pub: true }));

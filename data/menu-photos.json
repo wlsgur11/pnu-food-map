@@ -1,0 +1,309 @@
+{
+ "note": "메뉴 종류별 예시 사진 (Openverse 에서 고름, 가게 실제 사진 아님)",
+ "photos": {
+  "tteokbokki": {
+   "by": "avlxyz",
+   "byUrl": "https://www.flickr.com/photos/10559879@N00",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+   "src": "https://www.flickr.com/photos/10559879@N00/3242611133",
+   "from": "flickr"
+  },
+  "kimbap": {
+   "by": "manda_wong",
+   "byUrl": "https://www.flickr.com/photos/86227611@N00",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+   "src": "https://www.flickr.com/photos/86227611@N00/3638016630",
+   "from": "flickr"
+  },
+  "mandu": {
+   "by": "KFoodaddict",
+   "byUrl": "https://www.flickr.com/photos/61056459@N05",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+   "src": "https://www.flickr.com/photos/61056459@N05/6779015132",
+   "from": "flickr"
+  },
+  "ramen": {
+   "by": "avlxyz",
+   "byUrl": "https://www.flickr.com/photos/10559879@N00",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+   "src": "https://www.flickr.com/photos/10559879@N00/4889656313",
+   "from": "flickr"
+  },
+  "udon": {
+   "by": "pelican",
+   "byUrl": "https://www.flickr.com/photos/85936780@N00",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+   "src": "https://www.flickr.com/photos/85936780@N00/2223059600",
+   "from": "flickr"
+  },
+  "tonkatsu": {
+   "by": "Mike Saechang",
+   "byUrl": "https://www.flickr.com/photos/7390466@N06",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+   "src": "https://www.flickr.com/photos/7390466@N06/4804146646",
+   "from": "flickr"
+  },
+  "donburi": {
+   "by": "whitefield_d",
+   "byUrl": "https://www.flickr.com/photos/49968453@N02",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+   "src": "https://www.flickr.com/photos/49968453@N02/5392959846",
+   "from": "flickr"
+  },
+  "sushi": {
+   "by": "kimishowota",
+   "byUrl": "https://www.flickr.com/photos/22598122@N03",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+   "src": "https://www.flickr.com/photos/22598122@N03/3068166306",
+   "from": "flickr"
+  },
+  "sashimi": {
+   "by": "elsie.hui",
+   "byUrl": "https://www.flickr.com/photos/91188380@N05",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+   "src": "https://www.flickr.com/photos/91188380@N05/9363625438",
+   "from": "flickr"
+  },
+  "curry": {
+   "by": "pelican",
+   "byUrl": "https://www.flickr.com/photos/85936780@N00",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+   "src": "https://www.flickr.com/photos/85936780@N00/23973213292",
+   "from": "flickr"
+  },
+  "gukbap": {
+   "by": "bryan...",
+   "byUrl": "https://www.flickr.com/photos/91049143@N00",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+   "src": "https://www.flickr.com/photos/91049143@N00/44835391715",
+   "from": "flickr"
+  },
+  "jjigae": {
+   "by": "jetalone",
+   "byUrl": "https://www.flickr.com/photos/92203585@N00",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+   "src": "https://www.flickr.com/photos/92203585@N00/3859278554",
+   "from": "flickr"
+  },
+  "chinese": {
+   "by": "egg™",
+   "byUrl": "https://www.flickr.com/photos/7828283@N04",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+   "src": "https://www.flickr.com/photos/7828283@N04/2604691568",
+   "from": "flickr"
+  },
+  "malatang": {
+   "by": "Camemberu",
+   "byUrl": "https://www.flickr.com/photos/8293634@N07",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+   "src": "https://www.flickr.com/photos/8293634@N07/28436283339",
+   "from": "flickr"
+  },
+  "pho": {
+   "by": "ayustety",
+   "byUrl": "https://www.flickr.com/photos/25368895@N00",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+   "src": "https://www.flickr.com/photos/25368895@N00/611029137",
+   "from": "flickr"
+  },
+  "chicken": {
+   "by": "arnold | inuyaki",
+   "byUrl": "https://www.flickr.com/photos/58819758@N00",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+   "src": "https://www.flickr.com/photos/58819758@N00/1435410013",
+   "from": "flickr"
+  },
+  "pizza": {
+   "by": "ZTurtleMan",
+   "byUrl": "https://www.flickr.com/photos/50379390@N04",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+   "src": "https://www.flickr.com/photos/50379390@N04/5666351800",
+   "from": "flickr"
+  },
+  "burger": {
+   "by": "stu_spivack",
+   "byUrl": "https://www.flickr.com/photos/35034346243@N01",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+   "src": "https://www.flickr.com/photos/35034346243@N01/3407576901",
+   "from": "flickr"
+  },
+  "sandwich": {
+   "by": "adactio",
+   "byUrl": "https://www.flickr.com/photos/74105777@N00",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+   "src": "https://www.flickr.com/photos/74105777@N00/78755315",
+   "from": "flickr"
+  },
+  "pasta": {
+   "by": "junyaogura",
+   "byUrl": "https://www.flickr.com/photos/73344268@N00",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+   "src": "https://www.flickr.com/photos/73344268@N00/5070928771",
+   "from": "flickr"
+  },
+  "steak": {
+   "by": "marksweb",
+   "byUrl": "https://www.flickr.com/photos/92166740@N00",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+   "src": "https://www.flickr.com/photos/92166740@N00/6919739838",
+   "from": "flickr"
+  },
+  "samgyeopsal": {
+   "by": "travel oriented",
+   "byUrl": "https://www.flickr.com/photos/99958070@N02",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+   "src": "https://www.flickr.com/photos/99958070@N02/9464264162",
+   "from": "flickr"
+  },
+  "gopchang": {
+   "by": "lazy fri13th",
+   "byUrl": "https://www.flickr.com/photos/73479994@N00",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+   "src": "https://www.flickr.com/photos/73479994@N00/52128854238",
+   "from": "flickr"
+  },
+  "jokbal": {
+   "by": "lazy fri13th",
+   "byUrl": "https://www.flickr.com/photos/73479994@N00",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+   "src": "https://www.flickr.com/photos/73479994@N00/52931123306",
+   "from": "flickr"
+  },
+  "naengmyeon": {
+   "by": "avlxyz",
+   "byUrl": "https://www.flickr.com/photos/10559879@N00",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+   "src": "https://www.flickr.com/photos/10559879@N00/4194232237",
+   "from": "flickr"
+  },
+  "kalguksu": {
+   "by": "travel oriented",
+   "byUrl": "https://www.flickr.com/photos/99958070@N02",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+   "src": "https://www.flickr.com/photos/99958070@N02/12892610775",
+   "from": "flickr"
+  },
+  "dak": {
+   "by": "OriginalJo",
+   "byUrl": "https://www.flickr.com/photos/20081689@N00",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+   "src": "https://www.flickr.com/photos/20081689@N00/5385056997",
+   "from": "flickr"
+  },
+  "seafood": {
+   "by": "Kai Hendry",
+   "byUrl": "https://www.flickr.com/photos/16105436@N00",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+   "src": "https://commons.wikimedia.org/w/index.php?curid=3797285",
+   "from": "wikimedia"
+  },
+  "baekban": {
+   "by": "avlxyz",
+   "byUrl": "https://www.flickr.com/photos/10559879@N00",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+   "src": "https://www.flickr.com/photos/10559879@N00/786238129",
+   "from": "flickr"
+  },
+  "izakaya": {
+   "by": "Ari Helminen",
+   "byUrl": "https://www.flickr.com/photos/36093266@N06",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+   "src": "https://www.flickr.com/photos/36093266@N06/8241416644",
+   "from": "flickr"
+  },
+  "beer": {
+   "by": "지호 | Ji-Ho | 志浩",
+   "byUrl": "https://www.flickr.com/photos/97892377@N00",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+   "src": "https://www.flickr.com/photos/97892377@N00/4053863136",
+   "from": "flickr"
+  },
+  "makgeolli": {
+   "by": "Jon Åslund",
+   "byUrl": "https://www.flickr.com/photos/45074090@N00",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+   "src": "https://www.flickr.com/photos/45074090@N00/4667067262",
+   "from": "flickr"
+  },
+  "coffee": {
+   "by": "renee_mcgurk",
+   "byUrl": "https://www.flickr.com/photos/51018933@N08",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+   "src": "https://www.flickr.com/photos/51018933@N08/5355832765",
+   "from": "flickr"
+  },
+  "bread": {
+   "by": "작자 미상",
+   "byUrl": null,
+   "license": "CC0 1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "src": "https://www.rawpixel.com/image/5914422/image-public-domain-free-menu",
+   "from": "rawpixel"
+  },
+  "cake": {
+   "by": "Leslie Richards",
+   "byUrl": "https://www.flickr.com/photos/14052937@N04",
+   "license": "CC BY 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+   "src": "https://www.flickr.com/photos/14052937@N04/22011162965",
+   "from": "flickr"
+  },
+  "bingsu": {
+   "by": "국립국어원",
+   "byUrl": null,
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/kr/deed.en/",
+   "src": "https://commons.wikimedia.org/w/index.php?curid=54784500",
+   "from": "wikimedia"
+  },
+  "tteok": {
+   "by": "KOREA.NET - Official page of the Republic of Korea",
+   "byUrl": "https://www.flickr.com/photos/42438955@N05",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+   "src": "https://www.flickr.com/photos/42438955@N05/4384482630",
+   "from": "flickr"
+  },
+  "bibimbap": {
+   "by": "avlxyz",
+   "byUrl": "https://www.flickr.com/photos/10559879@N00",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+   "src": "https://www.flickr.com/photos/10559879@N00/3085707177",
+   "from": "flickr"
+  }
+ }
+}
