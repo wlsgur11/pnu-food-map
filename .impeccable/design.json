@@ -1,0 +1,891 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T08:32:17.333Z",
+  "title": "Design System: 부산대 밥지도",
+  "extensions": {
+    "colorMeta": {
+      "line1-orange": {
+        "role": "primary",
+        "displayName": "1호선 주황 (우리 기록)",
+        "canonical": "#f06a00",
+        "oklch": "oklch(67.9% 0.187 47.2)",
+        "tonalRamp": [
+          "#150703",
+          "#401701",
+          "#6c2c00",
+          "#9a450c",
+          "#cc5d13",
+          "#fa7d34",
+          "#fdb794",
+          "#ffeae0"
+        ]
+      },
+      "line1-orange-press": {
+        "role": "primary",
+        "displayName": "눌린 1호선 주황",
+        "canonical": "#e26300",
+        "oklch": "oklch(64.8% 0.179 47.0)",
+        "tonalRamp": [
+          "#140803",
+          "#401701",
+          "#6b2d06",
+          "#9a440b",
+          "#cd5c11",
+          "#f67f3c",
+          "#fdb693",
+          "#ffeae0"
+        ]
+      },
+      "tint": {
+        "role": "primary",
+        "displayName": "진한 주황",
+        "canonical": "#c25000",
+        "oklch": "oklch(57.2% 0.163 45.3)",
+        "tonalRamp": [
+          "#140804",
+          "#401702",
+          "#6d2b02",
+          "#9e4103",
+          "#ce5b18",
+          "#f1834d",
+          "#feb695",
+          "#ffe9e0"
+        ]
+      },
+      "tint-press": {
+        "role": "primary",
+        "displayName": "눌린 진한 주황",
+        "canonical": "#b04800",
+        "oklch": "oklch(53.2% 0.151 45.4)",
+        "tonalRamp": [
+          "#130804",
+          "#3f1805",
+          "#6d2c05",
+          "#9d4209",
+          "#c95f26",
+          "#ec8655",
+          "#fdb696",
+          "#ffeae0"
+        ]
+      },
+      "tint-ink": {
+        "role": "primary",
+        "displayName": "주황 바탕 위 글자",
+        "canonical": "#8f3d00",
+        "oklch": "oklch(46.3% 0.127 47.7)",
+        "tonalRamp": [
+          "#120905",
+          "#3b1b0a",
+          "#692f09",
+          "#964819",
+          "#be6838",
+          "#e18d62",
+          "#fbb795",
+          "#ffeadf"
+        ]
+      },
+      "tint-wash": {
+        "role": "primary",
+        "displayName": "주황 바탕",
+        "canonical": "rgba(240, 106, 0, .12)",
+        "oklch": "oklch(67.9% 0.187 47.2)",
+        "tonalRamp": [
+          "#150703",
+          "#401701",
+          "#6c2c00",
+          "#9a450c",
+          "#cc5d13",
+          "#fa7d34",
+          "#fdb794",
+          "#ffeae0"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "잉크",
+        "canonical": "#1c1c1e",
+        "oklch": "oklch(22.7% 0.004 286.1)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252526",
+          "#424243",
+          "#616163",
+          "#828284",
+          "#a5a5a7",
+          "#c9c9cb",
+          "#eeeeef"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "잉크 2",
+        "canonical": "#3a3a3c",
+        "oklch": "oklch(34.9% 0.003 286.2)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252526",
+          "#424243",
+          "#616163",
+          "#828284",
+          "#a5a5a7",
+          "#c9c9cb",
+          "#eeeeef"
+        ]
+      },
+      "mute": {
+        "role": "neutral",
+        "displayName": "흐린 잉크",
+        "canonical": "#636369",
+        "oklch": "oklch(50.2% 0.009 286.1)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#252527",
+          "#414146",
+          "#616166",
+          "#828288",
+          "#a4a4aa",
+          "#c8c8cd",
+          "#eeeef1"
+        ]
+      },
+      "gray-mark": {
+        "role": "neutral",
+        "displayName": "회색 표시",
+        "canonical": "rgba(60, 60, 67, .3)",
+        "oklch": "oklch(35.9% 0.012 285.8)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#252528",
+          "#414147",
+          "#606068",
+          "#818189",
+          "#a4a4ac",
+          "#c8c8cf",
+          "#eeeef2"
+        ]
+      },
+      "star-empty": {
+        "role": "neutral",
+        "displayName": "빈 별",
+        "canonical": "rgba(60, 60, 67, .18)",
+        "oklch": "oklch(35.9% 0.012 285.8)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#252528",
+          "#414147",
+          "#606068",
+          "#818189",
+          "#a4a4ac",
+          "#c8c8cf",
+          "#eeeef2"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "머리카락 선",
+        "canonical": "rgba(60, 60, 67, .14)",
+        "oklch": "oklch(35.9% 0.012 285.8)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#252528",
+          "#414147",
+          "#606068",
+          "#818189",
+          "#a4a4ac",
+          "#c8c8cf",
+          "#eeeef2"
+        ]
+      },
+      "fill": {
+        "role": "neutral",
+        "displayName": "회색 채움",
+        "canonical": "rgba(118, 118, 128, .12)",
+        "oklch": "oklch(56.9% 0.015 285.9)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#252528",
+          "#414148",
+          "#606069",
+          "#81818b",
+          "#a4a4ae",
+          "#c8c8d0",
+          "#eeeef2"
+        ]
+      },
+      "fill-2": {
+        "role": "neutral",
+        "displayName": "진한 회색 채움",
+        "canonical": "rgba(118, 118, 128, .2)",
+        "oklch": "oklch(56.9% 0.015 285.9)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#252528",
+          "#414148",
+          "#606069",
+          "#81818b",
+          "#a4a4ae",
+          "#c8c8d0",
+          "#eeeef2"
+        ]
+      },
+      "glass": {
+        "role": "neutral",
+        "displayName": "유리",
+        "canonical": "rgba(255, 255, 255, .5)",
+        "oklch": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "glass-row": {
+        "role": "neutral",
+        "displayName": "줄 유리",
+        "canonical": "rgba(255, 255, 255, .62)",
+        "oklch": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "glass-thick": {
+        "role": "neutral",
+        "displayName": "두꺼운 유리",
+        "canonical": "rgba(255, 255, 255, .82)",
+        "oklch": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "glass-dark": {
+        "role": "neutral",
+        "displayName": "어두운 유리",
+        "canonical": "rgba(28, 28, 30, .8)",
+        "oklch": "oklch(22.7% 0.004 286.1)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252526",
+          "#424243",
+          "#616163",
+          "#828284",
+          "#a5a5a7",
+          "#c9c9cb",
+          "#eeeeef"
+        ]
+      },
+      "surface-solid": {
+        "role": "neutral",
+        "displayName": "흰 판",
+        "canonical": "#ffffff",
+        "oklch": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "page": {
+        "role": "neutral",
+        "displayName": "바닥",
+        "canonical": "#eceee9",
+        "oklch": "oklch(94.6% 0.007 124.5)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252524",
+          "#41423f",
+          "#60625e",
+          "#81837f",
+          "#a4a6a1",
+          "#c8cac6",
+          "#eeefed"
+        ]
+      },
+      "stamp-red": {
+        "role": "semantic",
+        "displayName": "도장 빨강",
+        "canonical": "#d1342b",
+        "oklch": "oklch(56.8% 0.195 28.4)",
+        "tonalRamp": [
+          "#160605",
+          "#460e0a",
+          "#7e0a09",
+          "#b21d18",
+          "#df4337",
+          "#fe7465",
+          "#feb3a8",
+          "#ffe9e5"
+        ]
+      },
+      "live-green": {
+        "role": "semantic",
+        "displayName": "연결 초록",
+        "canonical": "#1f9d55",
+        "oklch": "oklch(61.4% 0.150 152.3)",
+        "tonalRamp": [
+          "#050e07",
+          "#022e14",
+          "#025026",
+          "#02753b",
+          "#1b9b53",
+          "#56be79",
+          "#91dea6",
+          "#d2fbdb"
+        ]
+      },
+      "nearby-gray": {
+        "role": "semantic",
+        "displayName": "주변 회색",
+        "canonical": "#6f7580",
+        "oklch": "oklch(56.1% 0.018 262.7)",
+        "tonalRamp": [
+          "#0a0b0c",
+          "#232529",
+          "#3e424a",
+          "#5c616b",
+          "#7c838e",
+          "#9fa5b0",
+          "#c4c9d2",
+          "#eceff3"
+        ]
+      },
+      "nearby-gray-3d": {
+        "role": "semantic",
+        "displayName": "주변 회색 3D",
+        "canonical": "#7a818c",
+        "oklch": "oklch(60.1% 0.019 259.4)",
+        "tonalRamp": [
+          "#0a0b0c",
+          "#232529",
+          "#3e424a",
+          "#5b626b",
+          "#7c838e",
+          "#9fa5b0",
+          "#c4c9d2",
+          "#eceff4"
+        ]
+      },
+      "map-paper": {
+        "role": "map",
+        "displayName": "지도 종이색",
+        "canonical": "#f0f0eb",
+        "oklch": "oklch(95.4% 0.007 106.5)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252523",
+          "#42423f",
+          "#61615d",
+          "#83837e",
+          "#a5a5a1",
+          "#c9c9c6",
+          "#eeeeed"
+        ]
+      },
+      "map-building": {
+        "role": "map",
+        "displayName": "지도 건물",
+        "canonical": "#e2e1da",
+        "oklch": "oklch(90.9% 0.009 100.0)",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#252523",
+          "#43423e",
+          "#62615c",
+          "#83827c",
+          "#a6a59f",
+          "#cac9c4",
+          "#efeeec"
+        ]
+      },
+      "map-campus": {
+        "role": "map",
+        "displayName": "지도 캠퍼스",
+        "canonical": "#e3e8ef",
+        "oklch": "oklch(92.9% 0.011 256.7)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242527",
+          "#3f4246",
+          "#5e6267",
+          "#7e8389",
+          "#a1a5ab",
+          "#c6c9ce",
+          "#edeff1"
+        ]
+      },
+      "map-park": {
+        "role": "map",
+        "displayName": "지도 녹지",
+        "canonical": "#dde7d4",
+        "oklch": "oklch(91.5% 0.028 129.8)",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#232620",
+          "#3e4439",
+          "#5c6455",
+          "#7d8675",
+          "#a0a898",
+          "#c5ccbe",
+          "#ecf0e8"
+        ]
+      },
+      "map-water": {
+        "role": "map",
+        "displayName": "지도 물",
+        "canonical": "#c3d6e2",
+        "oklch": "oklch(86.6% 0.026 235.4)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#20262a",
+          "#38444b",
+          "#54646e",
+          "#748590",
+          "#97a8b3",
+          "#becbd4",
+          "#e8f0f5"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "numeral": {
+        "displayName": "Numeral",
+        "purpose": "걸어서 몇 분. 1호선 주황, 화면에서 제일 큰 글자. 폰 40px."
+      },
+      "display": {
+        "displayName": "Display",
+        "purpose": "시트 제목 하나. 폰 26px."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "가게 이름, 코스 이름. 폰 26px."
+      },
+      "stat": {
+        "displayName": "Stat",
+        "purpose": "통계 큰 숫자."
+      },
+      "kpi": {
+        "displayName": "KPI",
+        "purpose": "시트 머리 숫자 넷, 범례 겸함. 폰 17px."
+      },
+      "cta": {
+        "displayName": "CTA",
+        "purpose": "아래 고정 맛집 추가 버튼."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "목록 이름, 정보 칸 값, 검색 결과 이름."
+      },
+      "button": {
+        "displayName": "Button",
+        "purpose": "캡슐 버튼. 상세 큰 버튼 16px."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "한 줄 평, 안내."
+      },
+      "label-lg": {
+        "displayName": "Label Large",
+        "purpose": "세그먼트, 폼 선택, 정보 칸 이름."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "칩, 작은 캡슐, 묶음 머리말."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "보조 줄, 힌트. 흐린 잉크."
+      },
+      "micro": {
+        "displayName": "Micro",
+        "purpose": "칩 개수, 출처, 꼬리표."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "초대 링크만."
+      }
+    },
+    "shadows": [
+      {
+        "name": "edge",
+        "value": "inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 0 0 1px rgba(255, 255, 255, .35), inset 0 0 22px rgba(255, 255, 255, .4), 0 0 0 .5px rgba(0, 0, 0, .14)",
+        "purpose": "모든 유리판 테두리. 위쪽 빛 + 안쪽 빛 + 바깥 머리카락 선."
+      },
+      {
+        "name": "lift",
+        "value": "0 18px 50px -12px rgba(18, 24, 40, .28), 0 4px 14px -4px rgba(18, 24, 40, .12)",
+        "purpose": "시트, 카카오 패널, 검색 캡슐, 검색 결과, 호버 카드, 토스트."
+      },
+      {
+        "name": "lift-sm",
+        "value": "0 6px 18px -6px rgba(18, 24, 40, .3), 0 1px 3px rgba(18, 24, 40, .1)",
+        "purpose": "뒤로 버튼, 지도 컨트롤, 역 표시, 코스 핀, 상세 사진."
+      },
+      {
+        "name": "sheet-phone",
+        "value": "0 -12px 40px -10px rgba(18, 24, 40, .3)",
+        "purpose": "폰 아래 시트. 위로 드리움."
+      },
+      {
+        "name": "group-hairline",
+        "value": "0 0 0 .5px rgba(0, 0, 0, .06)",
+        "purpose": "묶음 목록, 정보 칸, 별점 칸."
+      },
+      {
+        "name": "segment-thumb",
+        "value": "0 3px 8px rgba(0, 0, 0, .12), 0 1px 1px rgba(0, 0, 0, .04)",
+        "purpose": "선택된 세그먼트 손잡이."
+      },
+      {
+        "name": "tint-fill",
+        "value": "0 6px 16px -6px rgba(194, 80, 0, .6), inset 0 1px 0 rgba(255, 255, 255, .25)",
+        "purpose": "주황 채운 버튼. 같은 색 그림자 + 위쪽 빛."
+      },
+      {
+        "name": "pin",
+        "value": "0 6px 14px -4px rgba(18, 24, 40, .45), 0 1px 2px rgba(18, 24, 40, .2)",
+        "purpose": "우리 기록 핀."
+      },
+      {
+        "name": "pin-selected",
+        "value": "0 0 0 3px rgba(240, 106, 0, .55), 0 10px 20px -6px rgba(18, 24, 40, .5)",
+        "purpose": "선택된 핀. 주황 고리."
+      },
+      {
+        "name": "course-pin-visited",
+        "value": "0 0 0 2px #d1342b, 0 6px 18px -6px rgba(18, 24, 40, .3), 0 1px 3px rgba(18, 24, 40, .1)",
+        "purpose": "가본 코스 핀. 도장 빨강 바깥 고리."
+      },
+      {
+        "name": "focus-field",
+        "value": "0 0 0 3px rgba(240, 106, 0, .28)",
+        "purpose": "포커스된 입력칸 halo. 바탕은 흰색으로."
+      },
+      {
+        "name": "focus-search",
+        "value": "0 0 0 4px rgba(240, 106, 0, .25)",
+        "purpose": "포커스된 지도 검색 캡슐 halo."
+      }
+    ],
+    "materials": [
+      {
+        "name": "glass-backdrop",
+        "value": "blur(16px) saturate(180%)",
+        "purpose": "지도 바로 위 판에만. backdrop-filter 없으면 유리 알파 .94, .97, .9."
+      },
+      {
+        "name": "rim-light",
+        "value": "linear-gradient(155deg, #fff, rgba(255, 255, 255, .2) 28%, rgba(255, 255, 255, 0) 55%, rgba(255, 255, 255, .55))",
+        "purpose": "넓은 화면 시트와 카카오 패널 1px 가장자리 빛 (::before, mask-composite exclude)."
+      },
+      {
+        "name": "focus-outline",
+        "value": "3px solid rgba(240, 106, 0, .55), offset 2px",
+        "purpose": ":focus-visible 공통."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(.32, .72, 0, 1)",
+        "purpose": "iOS 시트 곡선. 시트, 뷰, 핀, 토스트 이동."
+      },
+      {
+        "name": "settle",
+        "value": "cubic-bezier(.22, 1, .36, 1)",
+        "purpose": "눌림, 놓임. 빠르게 멈추는 감속, 튕김 없음."
+      },
+      {
+        "name": "panel-in",
+        "value": "translateX(-10px) + fade, .6s ease, .05s delay",
+        "purpose": "시트 등장. 카카오 패널 .5s. 폰은 아래 28px 에서."
+      },
+      {
+        "name": "view-swap",
+        "value": "translateY(4px) + fade, .32s ease",
+        "purpose": "시트 안 화면 바뀜."
+      },
+      {
+        "name": "tip-in",
+        "value": "translateY(3px) + fade, .18s ease-out",
+        "purpose": "호버 카드. 검색 결과는 .2s ease. 위치는 left, top."
+      },
+      {
+        "name": "pin-drop",
+        "value": "translateY(-6px) + fade, .45s ease",
+        "purpose": "핀 등장, 55ms 간격 (코스 핀 70ms)."
+      },
+      {
+        "name": "ring-in",
+        "value": "scale(1.4) + fade, .4s ease",
+        "purpose": "공공데이터 선택 고리."
+      },
+      {
+        "name": "fresh-ping",
+        "value": "scale(2.4) + fade, 1.4s ease-out x3",
+        "purpose": "새로 추가한 핀 주황 고리."
+      },
+      {
+        "name": "toast",
+        "value": "translateY(10px) + fade, .4s ease, 3.2s 표시",
+        "purpose": "토스트. 크기 변화 없음."
+      },
+      {
+        "name": "press",
+        "value": "scale(.94 ~ .97), .25s settle",
+        "purpose": "캡슐 누름. 별 매기기는 .85."
+      },
+      {
+        "name": "sheet-height",
+        "value": "height .5s ease",
+        "purpose": "폰 시트 세 높이 전환."
+      },
+      {
+        "name": "search-shift",
+        "value": "left .45s ease",
+        "purpose": "카카오 패널 열리면 검색 캡슐이 비킴."
+      },
+      {
+        "name": "bar-grow",
+        "value": "scaleX(0) to 1, .7s ease (통계), .9s ease (코스 막대)",
+        "purpose": "막대 자람."
+      },
+      {
+        "name": "stamp-thud",
+        "value": "scale(2.4) rotate(-20deg) to rotate(-8deg), .55s settle",
+        "purpose": "도장 쾅. 유일한 큰 등장."
+      },
+      {
+        "name": "burst",
+        "value": "pop 2.6s ease, 조각 fly 1.4s ease",
+        "purpose": "코스 클리어. 조각은 주황, 연한 주황, 도장 빨강."
+      },
+      {
+        "name": "live-blink",
+        "value": "opacity .3 at 50%, 2.4s infinite",
+        "purpose": "실시간 연결 점. 불러오는 중 글자 1.4~1.6s."
+      },
+      {
+        "name": "map-camera",
+        "value": "easeTo 1400ms (지도/3D), fitBounds 900ms (코스), 1800ms (처음)",
+        "purpose": "지도 이동. 줄인 움직임이면 0ms."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "animation, transition .01ms",
+        "purpose": "prefers-reduced-motion: reduce."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "max-width: 720px"
+      },
+      {
+        "name": "wide",
+        "value": "min-width: 721px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "기본 캡슐 버튼",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "회색 채움 + 진한 주황 글자. 시트 안 대부분의 버튼.",
+      "html": "<button class=\"ds-btn\">가볼 곳에 추가</button>",
+      "css": ".ds-btn { height: 44px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--fill, rgba(118, 118, 128, .12)); color: var(--tint, #c25000); font: 600 15px/1 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Apple SD Gothic Neo', 'SUIT Variable', 'Malgun Gothic', sans-serif; display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; transition: transform .25s cubic-bezier(.22, 1, .36, 1), background .2s; } .ds-btn:hover { background: var(--fill-2, rgba(118, 118, 128, .2)); } .ds-btn:active { transform: scale(.96); } .ds-btn:focus-visible { outline: 3px solid rgba(240, 106, 0, .55); outline-offset: 2px; }"
+    },
+    {
+      "name": "채운 주황 버튼",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "진한 주황 채움 + 흰 글자. 저장, 도장 찍기.",
+      "html": "<button class=\"ds-btn-primary\">도장 찍기 (가봤음)</button>",
+      "css": ".ds-btn-primary { height: 44px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--tint, #c25000); color: #fff; font: 600 15px/1 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Apple SD Gothic Neo', 'SUIT Variable', 'Malgun Gothic', sans-serif; box-shadow: 0 6px 16px -6px rgba(194, 80, 0, .6), inset 0 1px 0 rgba(255, 255, 255, .25); cursor: pointer; transition: transform .25s cubic-bezier(.22, 1, .36, 1), background .2s; } .ds-btn-primary:hover { background: #b04800; } .ds-btn-primary:active { transform: scale(.96); } .ds-btn-primary:focus-visible { outline: 3px solid rgba(240, 106, 0, .55); outline-offset: 2px; }"
+    },
+    {
+      "name": "1호선 CTA",
+      "kind": "button",
+      "refersTo": "button-cta",
+      "description": "시트 아래 고정 맛집 추가. 1호선 주황 그대로, 19px 700. 화면에 하나.",
+      "html": "<button class=\"ds-btn-cta\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 20 20\" aria-hidden=\"true\"><path d=\"M10 3.5v13M3.5 10h13\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\"/></svg>맛집 추가</button>",
+      "css": ".ds-btn-cta { width: 100%; max-width: 408px; height: 44px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--l1, #f06a00); color: #fff; font: 700 19px/1 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Apple SD Gothic Neo', 'SUIT Variable', 'Malgun Gothic', sans-serif; display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 6px 16px -6px rgba(194, 80, 0, .6), inset 0 1px 0 rgba(255, 255, 255, .25); cursor: pointer; transition: transform .25s cubic-bezier(.22, 1, .36, 1), background .2s; } .ds-btn-cta:hover { background: #e26300; } .ds-btn-cta:active { transform: scale(.96); } .ds-btn-cta:focus-visible { outline: 3px solid rgba(240, 106, 0, .55); outline-offset: 2px; }"
+    },
+    {
+      "name": "뒤로 버튼",
+      "kind": "nav",
+      "refersTo": "button-back",
+      "description": "상세 위 막대 왼쪽. 두꺼운 유리 캡슐, hover 하면 화살표가 3px 왼쪽.",
+      "html": "<button class=\"ds-back\"><svg width=\"11\" height=\"18\" viewBox=\"0 0 12 20\" aria-hidden=\"true\"><path d=\"M10 2 2 10l8 8\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>목록</button>",
+      "css": ".ds-back { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px 0 12px; border: 0; border-radius: 999px; background: var(--glass-thick, rgba(255, 255, 255, .82)); color: var(--tint, #c25000); font: 600 16px/1 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Apple SD Gothic Neo', 'SUIT Variable', 'Malgun Gothic', sans-serif; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 0 0 1px rgba(255, 255, 255, .35), inset 0 0 22px rgba(255, 255, 255, .4), 0 0 0 .5px rgba(0, 0, 0, .14), 0 6px 18px -6px rgba(18, 24, 40, .3), 0 1px 3px rgba(18, 24, 40, .1); cursor: pointer; transition: transform .25s cubic-bezier(.22, 1, .36, 1), background .2s; } .ds-back svg { transition: transform .3s cubic-bezier(.32, .72, 0, 1); } .ds-back:hover { background: #fff; } .ds-back:hover svg { transform: translateX(-3px); } .ds-back:active { transform: scale(.95); } .ds-back:focus-visible { outline: 3px solid rgba(240, 106, 0, .55); outline-offset: 2px; }"
+    },
+    {
+      "name": "세그먼트 탭",
+      "kind": "nav",
+      "refersTo": "segmented",
+      "description": "iOS 세그먼트 컨트롤. 회색 캡슐 안 흰 손잡이가 선택.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\"><button role=\"tab\" aria-selected=\"false\">코스</button><button role=\"tab\" aria-selected=\"true\">우리</button><button role=\"tab\" aria-selected=\"false\">주변</button><button role=\"tab\" aria-selected=\"false\">통계</button></div>",
+      "css": ".ds-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 3px; max-width: 408px; border-radius: 999px; background: var(--fill, rgba(118, 118, 128, .12)); } .ds-tabs button { height: 32px; border: 0; border-radius: 999px; background: none; font: 600 13.5px/1 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Apple SD Gothic Neo', 'SUIT Variable', 'Malgun Gothic', sans-serif; color: var(--ink-2, #3a3a3c); cursor: pointer; transition: background .25s cubic-bezier(.32, .72, 0, 1), box-shadow .25s cubic-bezier(.32, .72, 0, 1), color .2s; } .ds-tabs button:hover { color: var(--ink, #1c1c1e); } .ds-tabs button[aria-selected=\"true\"] { background: #fff; color: var(--ink, #1c1c1e); box-shadow: 0 3px 8px rgba(0, 0, 0, .12), 0 1px 1px rgba(0, 0, 0, .04); } .ds-tabs button:focus-visible { outline: 3px solid rgba(240, 106, 0, .55); outline-offset: 2px; }"
+    },
+    {
+      "name": "분류 칩",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "분류 거르기. 색 없이 글자 + 개수. 선택은 잉크 채움.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip on\">전체</button><button class=\"ds-chip\">한식<em>214</em></button><button class=\"ds-chip\">분식<em>88</em></button><button class=\"ds-chip\">술집<em>131</em></button></div>",
+      "css": ".ds-chips { display: flex; flex-wrap: wrap; gap: 6px; } .ds-chip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--fill, rgba(118, 118, 128, .12)); color: var(--ink, #1c1c1e); font: 600 13px/1 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Apple SD Gothic Neo', 'SUIT Variable', 'Malgun Gothic', sans-serif; cursor: pointer; transition: background .2s, color .2s, transform .25s cubic-bezier(.22, 1, .36, 1); } .ds-chip em { font-style: normal; font-size: 11.5px; font-weight: 500; color: var(--mute, #636369); } .ds-chip:hover { background: var(--fill-2, rgba(118, 118, 128, .2)); } .ds-chip:active { transform: scale(.94); } .ds-chip.on { background: var(--ink, #1c1c1e); color: #fff; } .ds-chip.on em { color: rgba(255, 255, 255, .65); } .ds-chip:focus-visible { outline: 3px solid rgba(240, 106, 0, .55); outline-offset: 2px; }"
+    },
+    {
+      "name": "지도 검색 캡슐",
+      "kind": "input",
+      "refersTo": "search-capsule",
+      "description": "지도 위 가운데 유리 캡슐. 돋보기는 한 굵기 SVG, 포커스면 두꺼운 유리 + 주황 halo. 뒤 그라데이션은 지도 대신.",
+      "html": "<label class=\"ds-msearch\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 20 20\" aria-hidden=\"true\"><circle cx=\"8.5\" cy=\"8.5\" r=\"6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\"/><path d=\"m13 13 5 5\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\"/></svg><input type=\"search\" placeholder=\"가게 이름, 메뉴로 찾기\"></label>",
+      "css": ".ds-msearch { position: relative; display: block; max-width: 460px; padding: 24px; border-radius: 28px; background: linear-gradient(135deg, #f0f0eb, #dde7d4 60%, #c3d6e2); } .ds-msearch svg { position: absolute; left: 42px; top: 39px; color: var(--mute, #636369); pointer-events: none; z-index: 1; } .ds-msearch input { width: 100%; height: 48px; padding: 0 18px 0 46px; border: 0; border-radius: 999px; background: var(--glass, rgba(255, 255, 255, .5)); -webkit-backdrop-filter: blur(16px) saturate(180%); backdrop-filter: blur(16px) saturate(180%); font: 500 16px/1 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Apple SD Gothic Neo', 'SUIT Variable', 'Malgun Gothic', sans-serif; color: var(--ink, #1c1c1e); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 0 0 1px rgba(255, 255, 255, .35), inset 0 0 22px rgba(255, 255, 255, .4), 0 0 0 .5px rgba(0, 0, 0, .14), 0 18px 50px -12px rgba(18, 24, 40, .28), 0 4px 14px -4px rgba(18, 24, 40, .12); -webkit-appearance: none; appearance: none; transition: background .25s, box-shadow .25s; } .ds-msearch input::placeholder { color: var(--mute, #636369); } .ds-msearch input:focus { outline: none; background: var(--glass-thick, rgba(255, 255, 255, .82)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 0 0 1px rgba(255, 255, 255, .35), inset 0 0 22px rgba(255, 255, 255, .4), 0 0 0 .5px rgba(0, 0, 0, .14), 0 0 0 4px rgba(240, 106, 0, .25), 0 18px 50px -12px rgba(18, 24, 40, .28), 0 4px 14px -4px rgba(18, 24, 40, .12); }"
+    },
+    {
+      "name": "묶음 목록",
+      "kind": "card",
+      "refersTo": "list-group",
+      "description": "iOS 묶음 목록. 순번 원은 주황 채움(가봄) 또는 주황 빈 원(가볼 곳), 주변 가게 줄은 회색 점.",
+      "html": "<ol class=\"ds-list\"><li><button class=\"ds-row\"><span class=\"ds-rank\">1</span><span class=\"ds-nm\">두끼 <small>(떡볶이 + 볶음밥)</small></span><span class=\"ds-meta\">분식 | 교육원 6분 | 리뷰 2</span><span class=\"ds-side\"><b>4.5</b></span></button></li><li><button class=\"ds-row on\"><span class=\"ds-rank hollow\">2</span><span class=\"ds-nm\">심취</span><span class=\"ds-meta\">술집 | 교육원 9분 | 가볼 곳</span><span class=\"ds-side\"><small>평점 없음</small></span></button></li><li><button class=\"ds-row pub\"><span class=\"ds-sq\"></span><span class=\"ds-nm\">장전 국밥 <small>(돼지국밥)</small></span><span class=\"ds-meta\">한식 | 교육원 7분</span><span class=\"ds-side\"><small class=\"ds-flag\">위생</small></span></button></li></ol>",
+      "css": ".ds-list { list-style: none; margin: 0; padding: 0; max-width: 408px; background: var(--glass-row, rgba(255, 255, 255, .62)); border-radius: 16px; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .06); font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Apple SD Gothic Neo', 'SUIT Variable', 'Malgun Gothic', sans-serif; font-variant-numeric: tabular-nums; } .ds-list li + li .ds-row::before { content: ''; position: absolute; top: 0; left: 56px; right: 0; height: .5px; background: var(--line, rgba(60, 60, 67, .14)); } .ds-list li:first-child .ds-row { border-radius: 16px 16px 0 0; } .ds-list li:last-child .ds-row { border-radius: 0 0 16px 16px; } .ds-row { position: relative; width: 100%; display: grid; grid-template-columns: 26px 1fr auto; column-gap: 14px; row-gap: 2px; align-items: start; padding: 11px 16px; border: 0; background: none; text-align: left; color: var(--ink, #1c1c1e); font: inherit; cursor: pointer; transition: background .15s; } .ds-row:hover { background: rgba(0, 0, 0, .035); } .ds-row:active { background: rgba(0, 0, 0, .06); } .ds-row.on { background: var(--tint-wash, rgba(240, 106, 0, .12)); } .ds-row:focus-visible { outline: 3px solid rgba(240, 106, 0, .55); outline-offset: -3px; } .ds-rank { grid-row: span 2; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--l1, #f06a00); color: #fff; font-size: 12.5px; font-weight: 700; } .ds-rank.hollow { background: none; color: var(--tint, #c25000); box-shadow: inset 0 0 0 1.5px var(--l1, #f06a00); } .ds-sq { grid-row: span 2; align-self: center; justify-self: center; width: 8px; height: 8px; border-radius: 50%; background: rgba(60, 60, 67, .3); } .ds-nm { font-size: 15px; font-weight: 600; letter-spacing: -.01em; line-height: 1.35; } .ds-nm small { font-size: 13px; font-weight: 500; color: var(--mute, #636369); } .ds-meta { grid-column: 2; font-size: 12.5px; color: var(--mute, #636369); } .ds-side { grid-row: 1 / span 2; grid-column: 3; text-align: right; } .ds-side b { font-size: 15px; font-weight: 700; } .ds-side small { font-size: 11.5px; color: var(--mute, #636369); } .ds-side .ds-flag { font-size: 11px; font-weight: 700; color: var(--ink-2, #3a3a3c); }"
+    },
+    {
+      "name": "범례 숫자 줄",
+      "kind": "custom",
+      "refersTo": "sheet",
+      "description": "시트 머리 숫자 넷이 지도 범례를 겸함. 주황 점 가봄, 주황 빈 원 가볼 곳, 회색 점 주변 가게.",
+      "html": "<dl class=\"ds-kpis\"><div><dt class=\"done\">가봄</dt><dd>7</dd></div><div><dt class=\"want\">가볼 곳</dt><dd>8</dd></div><div><dt class=\"pub\">주변 가게</dt><dd>1,185</dd></div><div><dt>동기화</dt><dd class=\"live\">실시간</dd></div></dl>",
+      "css": ".ds-kpis { display: grid; grid-template-columns: repeat(4, auto); justify-content: start; gap: 22px; margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Apple SD Gothic Neo', 'SUIT Variable', 'Malgun Gothic', sans-serif; font-variant-numeric: tabular-nums; } .ds-kpis div { display: grid; gap: 1px; } .ds-kpis dt { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--mute, #636369); } .ds-kpis dt.done::before, .ds-kpis dt.want::before, .ds-kpis dt.pub::before { content: ''; width: 8px; height: 8px; border-radius: 50%; flex: none; } .ds-kpis dt.done::before { background: var(--l1, #f06a00); } .ds-kpis dt.want::before { box-shadow: inset 0 0 0 1.5px var(--l1, #f06a00); } .ds-kpis dt.pub::before { background: #6f7580; opacity: .6; } .ds-kpis dd { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; color: var(--ink, #1c1c1e); } .ds-kpis dd.live { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; line-height: 1.9; } .ds-kpis dd.live::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--ok, #1f9d55); animation: ds-blink 2.4s ease-in-out infinite; } @keyframes ds-blink { 50% { opacity: .3; } } @media (prefers-reduced-motion: reduce) { .ds-kpis dd.live::before { animation: none; } }"
+    },
+    {
+      "name": "도장",
+      "kind": "custom",
+      "refersTo": "stamp",
+      "description": "가본 곳 도장과 도장 찍기 캡슐. 빨강은 도장 인주, 기울어진 모양은 이것뿐.",
+      "html": "<div class=\"ds-stamps\"><span class=\"ds-stamp\" aria-label=\"도장 찍음\">도장</span><button class=\"ds-stamp-btn\">도장 찍기</button></div>",
+      "css": ".ds-stamps { display: flex; align-items: center; gap: 16px; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Apple SD Gothic Neo', 'SUIT Variable', 'Malgun Gothic', sans-serif; } .ds-stamp { display: grid; place-items: center; width: 48px; height: 30px; border-radius: 8px; border: 2px solid var(--danger, #d1342b); color: var(--danger, #d1342b); font-size: 12.5px; font-weight: 800; letter-spacing: .08em; transform: rotate(-8deg); opacity: .9; } .ds-stamp-btn { height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--fill, rgba(118, 118, 128, .12)); color: var(--danger, #d1342b); font: 600 13px/1 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Apple SD Gothic Neo', 'SUIT Variable', 'Malgun Gothic', sans-serif; white-space: nowrap; cursor: pointer; transition: background .2s, transform .25s cubic-bezier(.22, 1, .36, 1); } .ds-stamp-btn:hover { background: rgba(209, 52, 43, .12); } .ds-stamp-btn:active { transform: scale(.94); } .ds-stamp-btn:focus-visible { outline: 3px solid rgba(240, 106, 0, .55); outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "지도 위의 유리판",
+    "overview": "지도가 화면 전체. 조작은 전부 그 위에 뜬 반투명 유리판. 왼쪽 시트, 위 가운데 검색 캡슐, 오른쪽 위 지도 컨트롤, 호버 카드, 토스트까지 뒤 지도가 흐리게 비친다. iOS Liquid Glass 재료(흰 유리, 위쪽 빛 반사 테두리, 부드러운 그림자, 회색 채움 세그먼트)를 웹으로 옮김.\n\n밀도는 조작 화면 기준. 목록 한 줄은 15px 이름 + 12.5px 보조 줄. 누르는 것은 30~48px 캡슐. 바탕은 잉크, 회색, 흰 유리. 색은 뜻이 있을 때만: 주황은 우리 기록, 회색은 주변 가게, 빨강은 도장. 시트와 지도가 같은 뜻으로 칠함. 분류(한식, 중식...)는 색으로 나누지 않고 핀 안 글자와 칩으로.\n\n움직임은 짧고 조용함. 몇 px 미끄러지며 나타나고, 누르면 살짝 줄었다 바로 멈춤. 튕김 없음. 라이트 전용.\n\n거부한 것: 불투명 사이드바 + 카드 목록 배치, 두 번째 포인트 색, 각진 모서리.",
+    "keyCharacteristics": [
+      "지도 전체 화면, 그 위에 뜬 유리판",
+      "흰 유리 세 단(.5, .62, .82) + blur 16px + 채도 180%",
+      "시트 28, 묶음 목록 16, 조작은 전부 캡슐",
+      "색은 뜻: 주황 우리 기록, 회색 주변 가게, 빨강 도장",
+      "시스템 글꼴 한 벌, 굵기와 크기로만 위계",
+      "3~10px 짧은 이동, 빠르게 멈추는 감속",
+      "라이트 전용"
+    ],
+    "rules": [
+      {
+        "name": "The One Line Rule",
+        "body": "포인트는 1호선 주황 하나. 두 번째 포인트 색, 파란 링크 없음.",
+        "section": "colors"
+      },
+      {
+        "name": "The Dark Tint Rule",
+        "body": "19px 굵게 미만 글자, 흰 글자 얹는 작은 채움은 `tint`. `line1-orange` 는 표시, 큰 숫자, 별, 아래 CTA 에만.",
+        "section": "colors"
+      },
+      {
+        "name": "The Meaning Color Rule",
+        "body": "색은 뜻이 있을 때만. 주황 = 우리 기록(꽉 찬 = 가봄, 빈 원 = 가볼 곳), 회색 = 주변 가게, 빨강 = 도장. 시트와 지도가 같은 뜻. 분류는 색으로 나누지 않고 글자와 칩으로. 그 밖의 색은 연결 초록 점뿐.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Family Rule",
+        "body": "글꼴은 시스템 스택 한 벌. 디스플레이 전용 서체 추가 금지. 위계는 굵기와 크기로.",
+        "section": "typography"
+      },
+      {
+        "name": "The Number First Rule",
+        "body": "고르는 데 쓰는 숫자(걸어서 몇 분, 가봄 수, 별점)는 옆 이름보다 크거나 같게. 숫자는 전부 tabular-nums.",
+        "section": "typography"
+      },
+      {
+        "name": "The Pipe Rule",
+        "body": "보조 줄 안 구분은 \" | \". 시트 머리 줄 구분선 `.sep` 은 25% 회색 \"|\". 가운데 점, 긴 대시 문자는 화면에 안 씀.",
+        "section": "typography"
+      },
+      {
+        "name": "The Glass Over Map Rule",
+        "body": "blur 유리는 바로 뒤가 지도인 판에만. 시트 안 요소(목록, 버튼, 입력칸)는 `glass-row`, `fill` 같은 반투명 바탕만 쓰고 blur 를 겹치지 않음.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Soft Shadow Rule",
+        "body": "그림자는 크고 흐리고 퍼짐이 음수. 색은 차가운 남색 rgba(18, 24, 40). 흐림 0 오프셋 그림자 금지.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Edge Pairing Rule",
+        "body": "지도 위 유리판은 `--edge` 와 떠오름 그림자를 짝으로. 테두리 선(border) 대신 안쪽 빛.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Capsule Control Rule",
+        "body": "누르는 것은 캡슐. 담는 것은 28, 20, 16, 12 로 중첩 따라 작아짐. 각진 모서리 없음.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "**Do** 지도 바로 위에 뜨는 판만 유리로: `glass` 계열 + blur(16px) saturate(180%) + `--edge` + 떠오름 그림자.",
+      "**Do** 누르는 것은 캡슐(999px). 담는 것은 시트 28, 사진 20, 묶음 16, 입력칸 12.",
+      "**Do** 아이콘은 한 굵기 SVG 를 `--i` 변수에 넣고 `mask` + `currentColor` 로 칠함(`.icon`, `.back span`, `.links a::after`, `.msearch::before`).",
+      "**Do** 별은 `--star` clip-path, 체크는 마스크 SVG.",
+      "**Do** 선택 상태는 잉크 채움(칩, 폼 선택, 지도 모양), 흰 손잡이(세그먼트), 주황 바탕(목록 줄) 중 하나.",
+      "**Do** 색은 뜻으로만: 주황 = 우리 기록, 회색 = 주변 가게, 빨강 = 도장. 가봄은 꽉 찬 원, 가볼 곳은 빈 원. 시트와 지도에서 같게.",
+      "**Do** 새 표시를 넣으면 범례(`.kpis` 숫자 줄)와 같은 모양, 같은 색을 씀.",
+      "**Do** 이동은 3~10px, .18~.6s. 누름은 scale .94~.97, `--settle` .25s. 시트와 뷰 이동은 `--ease`.",
+      "**Do** 보조 줄 구분은 \" | \". 화면 문구는 짧은 개조식 반말.",
+      "**Do** 분류 줄은 제목 아래. 묶음 목록 위 작은 회색 머리말은 iOS 그대로 둠.",
+      "**Do** `prefers-reduced-motion` 이면 애니메이션, 전환, 지도 이동 전부 끔.",
+      "**Do** 모든 가장자리에 safe-area `env()`.",
+      "**Do** 사진 아래 출처 캡션. 예시 사진은 예시라고 씀."
+    ],
+    "donts": [
+      "**Don't** 흐림 0 오프셋 그림자를 쓰지 않음. 그림자는 흐리고 퍼짐이 음수.",
+      "**Don't** 제목(h1, h2) 위에 작은 꼬리표(eyebrow)를 달지 않음.",
+      "**Don't** 글자 기호(화살표, 별, 체크)를 아이콘 대신 쓰지 않음. 긴 대시, 가운데 점 문자도 화면에 안 씀.",
+      "**Don't** 시트 안 요소에 blur 를 겹치지 않음.",
+      "**Don't** 불투명 사이드바, 카드 그리드 목록으로 바꾸지 않음. 지도가 화면 전체.",
+      "**Don't** 두 번째 포인트 색, 파란 링크를 넣지 않음.",
+      "**Don't** 분류(한식, 중식...)마다 색을 주지 않음. 분류는 핀 안 글자와 칩으로.",
+      "**Don't** 주황, 회색, 빨강에 새 뜻을 얹지 않음. 주변 가게를 주황으로, 우리 기록을 회색으로 칠하지 않음.",
+      "**Don't** `line1-orange` 를 19px 굵게 미만 글자나 흰 글자 얹는 작은 채움에 쓰지 않음. 그건 `tint`.",
+      "**Don't** `mute` 보다 연한 글자색을 쓰지 않음.",
+      "**Don't** 튕기는 곡선, 크게 확대되며 나타나는 등장을 쓰지 않음. 도장 쾅(thud)만 예외.",
+      "**Don't** 호버 카드를 transform 으로 옮기지 않음. 위치는 `left`, `top`.",
+      "**Don't** MapLibre 마커 바깥 요소에 transform 애니메이션을 걸지 않음. 움직임은 안쪽 요소에만.",
+      "**Don't** 담는 상자에 테두리 선(border)을 두르지 않음. 구분은 .5px 선과 바탕 차이.",
+      "**Don't** 다크 모드를 만들지 않음. 라이트 전용."
+    ]
+  }
+}
