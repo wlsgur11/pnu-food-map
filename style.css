@@ -413,7 +413,8 @@ h1 {
 }
 .cpin.done { background: var(--c); color: #fff; border-color: #fff; outline: 2px solid var(--danger); outline-offset: 1px; }
 .cpin-wrap:hover .cpin { transform: translateY(-3px) scale(1.15); }
-.in-course .pin-wrap { opacity: .35; }
+/* 마커 바깥 요소는 MapLibre 가 opacity 를 직접 씀. 안쪽 버튼을 흐리게 */
+.in-course .pin-wrap .pin { opacity: .25; transform: scale(.8); }
 
 /* 가본 곳 핀: 오른쪽 위 도장 표시 */
 .pin .ck { position: absolute; top: -7px; right: -7px; width: 13px; height: 13px; background: var(--danger); border: 1.5px solid #fff; }

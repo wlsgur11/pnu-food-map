@@ -847,6 +847,7 @@ function showCoursePins(items) {
   items.forEach((p, i) => {
     const el = document.createElement('div');
     el.className = 'cpin-wrap';
+    el.style.zIndex = 4; // 우리 기록 핀보다 위
     el.innerHTML = `<button type="button" class="cpin${isDone(p) ? ' done' : ''}" style="--c:${COLOR[p.cat] || '#555'};animation-delay:${i * 70}ms">${i + 1}</button>`;
     el.addEventListener('click', ev => { ev.stopPropagation(); hideTip(); select(keyOf(p)); });
     el.addEventListener('mouseenter', () => { const r = el.getBoundingClientRect(); showTip(p, r.right - 6, r.top - 4); });
