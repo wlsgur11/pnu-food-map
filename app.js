@@ -760,25 +760,29 @@ function showTip(p, x, y) {
     const notes = p.pub ? '' : notesOf(p);
     const k = keyOf(p);
     tip.dataset.k = k;
-    tip.innerHTML = `<span class="t-img" hidden></span><b>${esc(p.name)}</b>
-      <span class="t-meta"><i style="--c:${COLOR[p.cat] || '#999'}"></i>${esc(p.cat)}${menu ? ` | ${esc(menu)}` : ''}</span>
+    const ex = !p.photo && menuPhoto(p); // 메뉴 예시는 바로 그려서 카드가 나중에 커지지 않게
+    tip.innerHTML = `<span class="t-img"${ex ? '' : ' hidden'}>${ex ? `<img src="${esc(ex.src)}" alt=""><em>메뉴 예시 사진</em>` : ''}</span><b>${esc(p.name)}</b>
+      <span class="t-meta">${esc(p.cat)}${menu ? ` | ${esc(menu)}` : ''}</span>
       ${a ? `<span class="t-score">${squares(Math.round(a))}<em>${a.toFixed(1)}</em><small>리뷰 ${Object.keys(p.ratings).length}</small></span>` : !p.pub && p.status === 'want' ? '<span class="t-meta">가볼 곳</span>' : ''}
       ${notes ? `<span class="t-note">${esc(notes)}</span>` : ''}
       ${p.pub ? `<span class="t-src">${p.extra?.hygiene ? '위생등급 지정 | ' : ''}눌러서 카카오 별점 보기</span>` : ''}`;
     tip.hidden = false;
-    photoFor(p).then(ph => {
+    if (!ex) photoFor(p).then(ph => { // 우리 사진은 받아온 뒤에 넣고 자리를 다시 잡음
       const box = tip.querySelector('.t-img');
       if (!ph || tip.dataset.k !== k || tip.hidden || !box) return;
-      box.className = 't-img';
       box.innerHTML = `<img src="${esc(ph.src)}" alt=""><em>${ph.ours ? '우리 사진' : '메뉴 예시 사진'}</em>`;
       box.hidden = false;
+      placeTip(x, y);
     });
   }
+  placeTip(x, y);
+}
+// 자리는 left/top 으로 (transform 은 등장 애니메이션 몫. 섞으면 왼쪽 위에서 날아옴)
+function placeTip(x, y) {
   const w = tip.offsetWidth;
   const h = tip.offsetHeight;
-  const left = x + 16 + w > innerWidth - 8 ? x - w - 16 : x + 16;
-  const top = Math.max(8, Math.min(y + 12, innerHeight - h - 8));
-  tip.style.transform = `translate(${left}px, ${top}px)`;
+  tip.style.left = `${x + 16 + w > innerWidth - 8 ? x - w - 16 : x + 16}px`;
+  tip.style.top = `${Math.max(8, Math.min(y + 12, innerHeight - h - 8))}px`;
 }
 function hideTip() { tip.hidden = true; }
 
