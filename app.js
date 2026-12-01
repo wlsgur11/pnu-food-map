@@ -1014,7 +1014,7 @@ function renderCourse(fit = true) {
     <div class="topbar"><button type="button" class="back" data-act="courses"><span aria-hidden="true"></span>코스</button><span>${done}/${items.length} 도장</span></div>
     <header class="dhead">
       <p class="cat">${c.d}</p>
-      <h2>${c.t}${clear ? '<span class="cleared">클리어</span>' : ''}</h2>
+      <h2 tabindex="-1">${c.t}${clear ? '<span class="cleared">클리어</span>' : ''}</h2>
       <div class="meter" aria-label="${done}/${items.length}"><i style="width:${items.length ? (done / items.length) * 100 : 0}%"></i></div>
     </header>
     <div class="scroll"><ol class="list clist">${items.map((p, i) => {
@@ -1288,7 +1288,7 @@ function renderDetail() {
     <div class="topbar"><button type="button" class="back" data-act="back"><span aria-hidden="true"></span>${S.course ? '코스' : '목록'}</button><span>${p.pub ? '공공데이터' : p.status === 'want' ? '가볼 곳' : '가봄'}</span></div>
     <header class="dhead">
       <p class="cat" style="--c:${COLOR[p.cat] || '#999'}"><i></i>${esc(p.cat)}${p.pub ? ` | ${esc(p.sub)}` : ''}</p>
-      <h2>${esc(p.name)}${isDone(p) ? '<span class="cleared">도장</span>' : ''}</h2>
+      <h2 tabindex="-1">${esc(p.name)}${isDone(p) ? '<span class="cleared">도장</span>' : ''}</h2>
       <p class="sumline">${esc(summary(p))}</p>
       <p class="walkbig" title="OSM 도보 길 기준"><b>${labMin(p)}<em>분</em></b><small>교육원에서 걸어서</small></p>
       ${badges(p)}
@@ -1453,9 +1453,40 @@ async function connect(e) {
   go('list');
 }
 
-function select(key) {
+/* 화면 전환: View Transition 을 패널에만 걸어서 그동안에도 지도는 계속 움직임.
+   앞으로 = 오른쪽에서 들어옴, 뒤로 = 왼쪽에서, 같은 화면끼리 = 살짝 바뀜. 누른 줄의 이름은 상세 제목으로 이어짐.
+   패널 범위 전환을 못 하는 브라우저는 그냥 바로 바뀜 (예전처럼 CSS 로 살짝 나타남) */
+const VT = 'startViewTransition' in Element.prototype && !REDUCE;
+function nav(update, { from, to, dir = 'forward' } = {}) {
+  const settle = target => { if (dir !== 'fade') (target?.closest('button') || target)?.focus({ preventScroll: true }); };
+  if (!VT) { update(); settle(to?.()); return; }
+  if (from) from.style.viewTransitionName = 'hero';
+  panel.dataset.vt = '';
+  let target = null;
+  const t = panel.startViewTransition({
+    update: () => {
+      if (from) from.style.viewTransitionName = '';
+      update();
+      target = to?.() || null;
+      if (target) target.style.viewTransitionName = 'hero';
+    },
+    types: [dir],
+  });
+  t.ready.catch(() => {}); // 빠르게 연달아 누르면 앞 전환은 건너뜀
+  t.finished.finally(() => {
+    delete panel.dataset.vt;
+    if (target) target.style.viewTransitionName = '';
+    settle(target);
+  });
+}
+
+function select(key, from) {
   const p = find(key);
   if (!p || S.view === 'form') return; // 입력 중엔 지도 클릭이 위치 찍기
+  nav(() => selectNow(key), { from, to: () => $('.dhead h2'), dir: S.view === 'detail' ? 'fade' : 'forward' });
+}
+function selectNow(key) {
+  const p = find(key);
   if (S.sel !== key) S.sub = 'info';
   S.sel = key;
   S.view = panel.dataset.view = 'detail';
@@ -1479,7 +1510,11 @@ view.addEventListener('click', async e => {
   const t = e.target.closest('[data-tab],[data-sub],[data-cat],[data-id],[data-act],[data-course],[data-stamp],[data-rate]');
   if (!t) return;
   if (t.dataset.rate) { quickRate(t.dataset.rid, Number(t.dataset.rate)); return; }
-  if (t.dataset.course) { S.course = t.dataset.course; go('course'); return; }
+  if (t.dataset.course) {
+    const id = t.dataset.course;
+    nav(() => { S.course = id; go('course'); }, { from: t.querySelector('.c-t'), to: () => $('.dhead h2'), dir: 'forward' });
+    return;
+  }
   if (t.dataset.stamp) { stampPlace(t.dataset.stamp, t); return; }
   if (t.dataset.tab) { S.tab = t.dataset.tab; renderListShell(); syncDots(); return; }
   if (t.dataset.sub) {
@@ -1495,11 +1530,24 @@ view.addEventListener('click', async e => {
     renderListShell(); syncPins(); syncDots();
     return;
   }
-  if (t.dataset.id) { select(t.dataset.id); return; }
+  if (t.dataset.id) { select(t.dataset.id, t.querySelector('.nm')); return; }
   const p = find(S.sel);
   switch (t.dataset.act) {
-    case 'back': case 'cancel': go(S.view === 'detail' && S.course ? 'course' : 'list'); break;
-    case 'courses': S.tab = 'course'; go('list'); break;
+    case 'back': case 'cancel': {
+      const key = S.sel;
+      const toCourse = S.view === 'detail' && S.course;
+      nav(() => go(toCourse ? 'course' : 'list'), {
+        from: S.view === 'detail' ? $('.dhead h2') : null,
+        to: () => (key ? $(`.item[data-id="${CSS.escape(key)}"] .nm`) : null),
+        dir: 'backward',
+      });
+      break;
+    }
+    case 'courses': {
+      const id = S.course;
+      nav(() => { S.tab = 'course'; go('list'); }, { from: $('.dhead h2'), to: () => $(`.course[data-course="${id}"] .c-t`), dir: 'backward' });
+      break;
+    }
     case 'stamp': stampPlace(S.sel, t); break;
     case 'add': startDraft(); break;
     case 'settings': go('settings'); break;

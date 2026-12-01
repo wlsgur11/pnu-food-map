@@ -777,6 +777,27 @@ body:has(.kpanel.folded:not([hidden])) .msearch { left: calc(max(16px, env(safe-
   .toast { bottom: calc(52dvh + 12px); }
 }
 
+/* ---------- 화면 전환 (View Transitions, 패널 범위) ----------
+   패널 바탕은 그대로 두고 안쪽 화면(pane)만 밀고 당김. iOS 내비게이션처럼 앞으로는 오른쪽에서 들어오고 이전 화면은 왼쪽으로 살짝 물러남 */
+.view { view-transition-name: pane; }
+.panel[data-vt] .view > .pane { animation: none; } /* 전환 중엔 CSS 등장 효과 끔 (둘이 겹치지 않게) */
+.dhead h2:focus { outline: none; }
+.panel::view-transition-group(*) { animation-duration: .46s; animation-timing-function: var(--ease); }
+.panel::view-transition-old(hero), .panel::view-transition-new(hero) { height: 100%; width: auto; } /* 글자 크기가 달라도 늘어나지 않게 */
+.panel:active-view-transition-type(forward)::view-transition-old(pane) { animation: .46s var(--ease) both vt-out-left; }
+.panel:active-view-transition-type(forward)::view-transition-new(pane) { animation: .46s var(--ease) both vt-in-right; }
+.panel:active-view-transition-type(backward)::view-transition-old(pane) { animation: .46s var(--ease) both vt-out-right; }
+.panel:active-view-transition-type(backward)::view-transition-new(pane) { animation: .46s var(--ease) both vt-in-left; }
+.panel:active-view-transition-type(fade)::view-transition-old(pane) { animation: .18s ease-out both vt-fade-out; }
+.panel:active-view-transition-type(fade)::view-transition-new(pane) { animation: .26s ease-out both vt-fade-in; }
+@keyframes vt-out-left { to { transform: translateX(-24%); opacity: 0; } }
+@keyframes vt-in-right { from { transform: translateX(36%); opacity: 0; } }
+@keyframes vt-out-right { to { transform: translateX(36%); opacity: 0; } }
+@keyframes vt-in-left { from { transform: translateX(-24%); opacity: 0; } }
+@keyframes vt-fade-out { to { opacity: 0; } }
+@keyframes vt-fade-in { from { opacity: 0; } }
+
 @media (prefers-reduced-motion: reduce) {
+  .panel::view-transition-group(*), .panel::view-transition-old(*), .panel::view-transition-new(*) { animation: none !important; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0ms !important; transition-duration: .01ms !important; }
 }
