@@ -368,7 +368,7 @@ function summary(p) {
 const textOf = p => { const pub = pubOf(p); return `${p.cat} ${pub?.sub || ''} ${(pub && S.kk.get(pub.id)?.leaf) || ''} ${pub?.extra?.metro?.menu || ''} ${p.menu || ''}`; };
 const has = re => p => re.test(textOf(p));
 const COURSES = [
-  { id: 'ours', t: '우리가 고른 집', d: '둘이 직접 넣은 곳 전부' },
+  { id: 'ours', t: '우리가 고른 집', d: '가본 곳 + 가보려고 찜한 곳' },
   { id: 'soup', t: '비 오는 날 국물', d: '국밥, 칼국수, 라멘, 짬뽕, 마라탕', fit: has(/국밥|해장국|칼국수|국수|라면|라멘|짬뽕|우동|찌개|전골|감자탕|순대국|순댓국|마라|쌀국수|샤브/) },
   { id: 'meat', t: '시험 끝난 날 고기', d: '삼겹살, 갈비, 곱창, 족발', fit: has(/육류|고기|삼겹|갈비|곱창|막창|족발|보쌈|닭요리|양꼬치|스테이크/) }, // '구이' 는 명란구이 같은 안주까지 걸려서 뺌
   { id: 'quick', t: '수업 사이 빠른 한 끼', d: '분식, 김밥, 토스트, 도시락, 버거', fit: has(/분식|김밥|떡볶이|토스트|도시락|덮밥|샌드위치|햄버거|버거/) },
@@ -1015,10 +1015,13 @@ function renderCourse(fit = true) {
     </header>
     <div class="scroll"><ol class="list clist">${items.map((p, i) => {
       const k = keyOf(p);
+      const head = i === 0 || isDone(items[i - 1]) !== isDone(p)
+        ? `<li class="sec">${isDone(p) ? `가본 곳 ${done}` : `${c.id === 'ours' ? '찜해둔 곳, 아직 안 가봄' : '아직 안 가본 곳'} ${items.length - done}`}</li>`
+        : '';
       const pub = pubOf(p);
       const a = p.pub ? null : avg(p);
       const tags = [walk(p), pub?.extra?.hygiene && '위생등급', pub?.extra?.metro && '1호선 추천', a && `우리 ${a.toFixed(1)}`].filter(Boolean).join(' | ');
-      return `<li style="--i:${i}" class="${isDone(p) ? 'done' : ''}${S.justStamped === k ? ' just' : ''}">
+      return `${head}<li style="--i:${i}" class="${isDone(p) ? 'done' : ''}${S.justStamped === k ? ' just' : ''}">
         <button type="button" class="item ours" data-id="${esc(k)}">
           <span class="rank${isDone(p) ? '' : ' hollow'}" style="--c:${COLOR[p.cat] || '#999'}">${i + 1}</span>
           <span class="nm">${esc(p.name)} <small>(${esc(summary(p))})</small></span>

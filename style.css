@@ -456,6 +456,7 @@ h1 {
 
 .clist li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px; padding-right: 10px; }
 .clist li.done .nm { color: var(--ink); }
+.clist li.sec { display: block; padding: 14px 16px 4px; font-size: 13px; font-weight: 600; color: var(--mute); }
 .stamp-btn {
   height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--fill);
   font-size: 13px; font-weight: 600; color: var(--danger); white-space: nowrap;
