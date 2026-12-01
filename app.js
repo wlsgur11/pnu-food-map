@@ -71,6 +71,7 @@ const S = {
   pubById: new Map(),
   links: new Map(), // 가게 ref -> 카카오 장소 id
   wByCoord: new Map(), // 좌표 -> 교육원 도보 분 (같은 건물에 있는 우리 기록용)
+  bld: null, // 실제 건물 (data/buildings.json). 없으면 OSM 건물로
   kk: new Map(), // 공공데이터 id -> { leaf: 카카오 분류(대표 메뉴), id }. 메모리에만 (카카오 규정: 검색 결과 저장 금지)
   kkState: 'idle', // idle | loading | done | off
   course: null, // 보고 있는 코스 id
@@ -343,12 +344,19 @@ modeCtl.innerHTML = [['flat', '지도'], ['3d', '3D']]
   .map(([m, t]) => `<button type="button" data-mode="${m}" aria-pressed="${m === 'flat'}">${t}</button>`).join('');
 map.addControl({ onAdd: () => modeCtl, onRemove: () => modeCtl.remove() }, 'top-right');
 modeCtl.addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (b) setMode(b.dataset.mode); });
+// 국토부 건물 데이터가 있으면 그걸로 세우고 범위 밖은 OSM 평면 건물로 둠. 아직 없으면 OSM 3D
+function applyMode() {
+  const three = S.mode === '3d';
+  const real = !!map.getLayer('bld-3d');
+  map.setLayoutProperty('building-3d', 'visibility', three && !real ? 'visible' : 'none');
+  map.setLayoutProperty('building', 'visibility', three && !real ? 'none' : 'visible');
+  if (real) for (const id of ['bld-3d', 'sel-3d']) map.setLayoutProperty(id, 'visibility', three ? 'visible' : 'none');
+}
 function setMode(m) {
   if (!map.getLayer('building-3d')) return;
   S.mode = m;
   const three = m === '3d';
-  map.setLayoutProperty('building-3d', 'visibility', three ? 'visible' : 'none');
-  map.setLayoutProperty('building', 'visibility', three ? 'none' : 'visible');
+  applyMode();
   three ? map.dragRotate.enable() : map.dragRotate.disable();
   map.easeTo({ pitch: three ? 58 : 0, bearing: three ? -20 : 0, zoom: three ? Math.max(map.getZoom(), 16.3) : map.getZoom(), padding: pad(), duration: REDUCE ? 0 : 1400 });
   modeCtl.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
@@ -427,6 +435,64 @@ function pubGeo() {
       type: 'Feature', geometry: { type: 'Point', coordinates: [p.lng, p.lat] }, properties: { id: p.id, name: p.name, cat: p.cat, menu: p.sub },
     })),
   };
+}
+
+/* 실제 건물 (국토부 GIS건물통합정보, tools/buildings.py): 높이 h(m), 지상층수 f */
+const EMPTY = { type: 'FeatureCollection', features: [] };
+function inRing(r, x, y) {
+  let c = false;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+    if ((r[i][1] > y) !== (r[j][1] > y) && x < ((r[j][0] - r[i][0]) * (y - r[i][1])) / (r[j][1] - r[i][1]) + r[i][0]) c = !c;
+  }
+  return c;
+}
+const inPoly = (g, x, y) => (g.type === 'Polygon' ? [g.coordinates] : g.coordinates)
+  .some(([outer, ...holes]) => inRing(outer, x, y) && !holes.some(h => inRing(h, x, y)));
+function bldOf(p) { // 가게 좌표가 들어 있는 건물
+  if (!S.bld || !p) return null;
+  return S.bld.features.find(f => {
+    const [x0, y0, x1, y1] = f.bb;
+    return p.lng >= x0 && p.lng <= x1 && p.lat >= y0 && p.lat <= y1 && inPoly(f.geometry, p.lng, p.lat);
+  }) || null;
+}
+const floorOf = p => Number(pubOf(p)?.floor) || 0;
+// 고른 가게 건물만 따로: 아래층 회색, 가게 층 주황, 위층 연회색으로 쌓음
+function paintFloor() {
+  if (!map.getSource('sel-bld')) return;
+  const p = S.sel && find(S.sel);
+  const b = bldOf(p);
+  map.setFilter('bld-3d', b ? ['!=', ['get', 'i'], b.properties.i] : null);
+  if (!b) { map.getSource('sel-bld').setData(EMPTY); return; }
+  const { h, f } = b.properties;
+  const fl = floorOf(p);
+  const fh = h / f;
+  const part = (lo, hi, c) => ({ type: 'Feature', geometry: b.geometry, properties: { lo, hi, c } });
+  const parts = fl >= 1 && fl <= f
+    ? [part(0, (fl - 1) * fh, '#cfd2d6'), part((fl - 1) * fh, fl * fh, '#f06a00'), part(fl * fh, h, '#e4e5e8')]
+    : [part(0, h, '#cfd2d6')];
+  map.getSource('sel-bld').setData({ type: 'FeatureCollection', features: parts.filter(x => x.properties.hi > x.properties.lo) });
+}
+const grow = v => ['interpolate', ['linear'], ['zoom'], 14, 0, 15.6, v]; // 줌인할 때 땅에서 솟아오름
+
+function addBuildings() { // 3MB 라 첫 화면을 안 붙잡게 따로 늦게 올림
+  const lbl = map.getStyle().layers.find(l => l.type === 'symbol')?.id;
+  map.addSource('bld', { type: 'geojson', data: S.bld });
+  map.addLayer({
+    id: 'bld-3d', type: 'fill-extrusion', source: 'bld', minzoom: 14, layout: { visibility: 'none' },
+    paint: {
+      'fill-extrusion-color': ['interpolate', ['linear'], ['get', 'h'], 0, '#ebeae4', 25, '#e0e1e4', 70, '#cdd2dc'],
+      'fill-extrusion-height': grow(['get', 'h']),
+      'fill-extrusion-opacity': .92,
+    },
+  }, lbl);
+  map.addSource('sel-bld', { type: 'geojson', data: EMPTY });
+  map.addLayer({
+    id: 'sel-3d', type: 'fill-extrusion', source: 'sel-bld', minzoom: 14, layout: { visibility: 'none' },
+    paint: { 'fill-extrusion-color': ['get', 'c'], 'fill-extrusion-base': grow(['get', 'lo']), 'fill-extrusion-height': grow(['get', 'hi']), 'fill-extrusion-opacity': .96 },
+  }, lbl);
+  applyMode();
+  paintFloor();
+  if (S.view === 'detail' && S.sub === 'info') renderDetail(); // 위치 칸에 건물 층수, 높이
 }
 
 function setupLayers() {
@@ -617,7 +683,7 @@ function refresh() {
 function go(v) {
   S.view = panel.dataset.view = v; // 첫 화면(list)이 아니면 위 제목, 숫자 줄을 숨김 (style.css)
   if (v !== 'form') { dropDraftPin(); S.draft = null; }
-  if (v === 'list' || v === 'form' || v === 'course') { S.sel = null; showRing(null); }
+  if (v === 'list' || v === 'form' || v === 'course') { S.sel = null; showRing(null); if (booted) paintFloor(); }
   if (v === 'list' || v === 'form' || v === 'settings') { S.course = null; clearCoursePins(); }
   if (v !== 'detail') closeKakao();
   ({ list: renderListShell, detail: renderDetail, form: renderForm, settings: renderSettings, course: renderCourse })[v]();
@@ -957,13 +1023,18 @@ const kakaoAt = () => (narrow() ? '카카오맵 탭' : '오른쪽 카카오 패�
 const placeAt = p => `${p.addr || ''}${p.floor ? ` ${p.floor}층` : ''}`.trim();
 const row = (k, v) => (v ? `<div><dt>${k}</dt><dd>${v}</dd></div>` : '');
 const soft = t => `<span class="soft">${t}</span>`;
+// 위치 + 실제 건물 층수, 높이 (국토부 건물 데이터가 있을 때)
+function whereAt(p) {
+  const b = bldOf(p)?.properties;
+  return `${esc(placeAt(p))}${b ? `<small>${b.f}층 건물, 높이 ${b.h}m</small>` : ''}`;
+}
 function infoPub(p) {
   const m = p.extra?.metro;
   return `<div class="detail">
     <dl class="facts">
       ${row('추천 메뉴', m ? `${esc(m.menu)}<small>부산교통공사 역주변 맛집 (2022)</small>` : soft(`${kakaoAt()}의 메뉴`))}
       ${row('리뷰 요약', soft(`${kakaoAt()} 맨 위`))}
-      ${row('위치', esc(placeAt(p)))}
+      ${row('위치', whereAt(p))}
       ${row('전화', m?.tel && `${esc(m.tel)}<small>2022년 기준</small>`)}
     </dl>
     <div class="acts">
@@ -983,7 +1054,7 @@ function infoOurs(p) {
       ${row('추천 메뉴', esc(p.menu || summary(p)) || '-')}
       ${row('1인 가격', esc(p.price) || '-')}
       ${row('리뷰 요약', p.status === 'want' && soft(`${kakaoAt()} 맨 위`))}
-      ${row('위치', esc(placeAt(p)))}
+      ${row('위치', whereAt(p))}
     </dl>
     ${p.tags?.length ? `<p class="tags">${p.tags.map(t => `<span>${esc(t)}</span>`).join('')}</p>` : ''}
     <section class="rates">
@@ -1167,6 +1238,7 @@ function select(key) {
   S.view = panel.dataset.view = 'detail';
   renderDetail();
   showRing(p);
+  paintFloor();
   syncPins();
   if (narrow() && panel.dataset.sheet === 'min') sheet('mid');
   map.flyTo({ center: [p.lng, p.lat], zoom: Math.max(map.getZoom(), 17), padding: pad(), duration: REDUCE ? 0 : 900, essential: true });
@@ -1294,6 +1366,16 @@ go(S.invite ? 'settings' : 'list');
 refresh();
 
 (async () => {
+  const bldLoad = fetch('data/buildings.json').then(r => (r.ok ? r.json() : null)).then(j => {
+    if (!j) return;
+    j.features.forEach((f, i) => {
+      f.properties.i = i;
+      const pts = (f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates).flat(2);
+      const xs = pts.map(c => c[0]), ys = pts.map(c => c[1]);
+      f.bb = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    });
+    S.bld = j;
+  }).catch(x => console.warn('건물 데이터 없음', x));
   const pubLoad = fetch('data/public.json').then(r => r.json()).then(j => {
     S.asOf = j.asOf.replace(/^(\d{4})(\d{2})$/, '$1.$2');
     S.pub = j.rows.map(([id, name, cat, sub, lng, lat, addr, floor, extra]) => ({ id, name, cat, sub, lng, lat, addr, floor, extra: extra || {}, pub: true }));
@@ -1307,6 +1389,7 @@ refresh();
   syncPins();
   syncDots();
   booted = true;
+  bldLoad.then(() => S.bld && addBuildings());
   subscribe();
   kakaoScan().catch(x => { console.warn(x); S.kkState = 'off'; });
   if (!S.sel) map.fitBounds([[129.0762, 35.2262], [129.0935, 35.2405]], { padding: pad(), duration: REDUCE ? 0 : 1800, easing: t => 1 - Math.pow(1 - t, 3) });
