@@ -10,6 +10,8 @@
   --panel: #ffffff;
   --l1: #f06a00;
   --danger: #c8322b;
+  --gold: #f0a500;
+  --star: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
 
   --font: 'SUIT Variable', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   --mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
@@ -253,9 +255,9 @@ h1 {
 .rate .who { font-weight: 700; font-size: 13px; }
 .rate p { grid-column: 1 / -1; margin: 0; font-size: 13px; color: var(--ink-2); }
 .rates .none { font-size: 13px; color: var(--mute); margin: 0; }
-.sqs { display: inline-flex; gap: 3px; }
-.sqs i { width: 10px; height: 10px; background: var(--line); }
-.sqs i.f { background: var(--ink); }
+.sqs { display: inline-flex; gap: 2px; }
+.sqs i { width: 12px; height: 12px; background: var(--line); clip-path: var(--star); }
+.sqs i.f { background: var(--gold); }
 
 .links { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .links a {
@@ -268,7 +270,7 @@ h1 {
 .links a::after { content: '↗'; font-family: var(--mono); color: var(--mute); }
 .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .acts .wide { grid-column: 1 / -1; }
-.stamp { font-size: 11.5px; color: var(--mute); }
+.byline { font-size: 11.5px; color: var(--mute); }
 .note { font-size: 12px; color: var(--mute); line-height: 1.6; }
 
 /* 통계 */
@@ -434,6 +436,45 @@ h1 {
 @keyframes pop { 0% { transform: scale(.6); opacity: 0; } 12% { transform: scale(1.04); opacity: 1; } 20%, 80% { transform: none; opacity: 1; } 100% { opacity: 0; } }
 @keyframes fly { from { transform: translate(-50%, -50%) scale(0); } 30% { opacity: 1; } to { transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) rotate(200deg); opacity: 0; } }
 
+/* 우리 별점 바로 매기기 */
+.pick { display: inline-flex; gap: 2px; }
+.pick button {
+  width: 20px; height: 20px; padding: 0; border: 0; background: var(--line); clip-path: var(--star);
+  cursor: pointer; transition: transform .15s var(--ease), background .12s;
+}
+.pick button.f { background: var(--gold); }
+.pick:hover button { background: var(--gold); }
+.pick button:hover ~ button { background: var(--line); }
+.pick button:hover { transform: scale(1.15); }
+.pick button:active { transform: scale(.85); }
+.pick button:focus-visible { background: var(--l1); }
+.done-side { display: grid; justify-items: center; gap: 6px; }
+.done-side .pick button { width: 16px; height: 16px; }
+.mine { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; background: var(--wash); font-size: 12.5px; font-weight: 700; }
+.mine .pick button { width: 26px; height: 26px; }
+
+/* 연구동 표시 */
+.stn.lab { border-color: var(--ink); }
+.stn.lab b { background: var(--ink); font-family: var(--font); font-size: 10.5px; }
+
+/* 카카오맵 오른쪽 패널 (넓은 화면) */
+.kpanel {
+  position: fixed; z-index: 5;
+  top: max(16px, env(safe-area-inset-top)); bottom: max(16px, env(safe-area-inset-bottom));
+  left: calc(max(16px, env(safe-area-inset-left)) + var(--panel-w) + 12px);
+  width: min(420px, calc(100vw - var(--panel-w) - 80px));
+  display: flex; flex-direction: column;
+  background: var(--panel); border: 1px solid var(--ink); box-shadow: 8px 8px 0 rgba(21, 23, 26, .07);
+  animation: slide-in .45s var(--ease) both;
+}
+.kpanel[hidden] { display: none; }
+.kbar { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 8px 0 14px; border-bottom: 1px solid var(--line); flex: none; }
+.kbar b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; }
+.kbar a, .kbar button { height: 30px; padding: 0 10px; border: 1px solid var(--line); background: var(--panel); font-size: 12px; font-weight: 700; color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; }
+.kbar a:hover, .kbar button:hover { border-color: var(--ink); }
+.kbody { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.kbody .kframe { flex: 1; }
+
 /* 폼 */
 .form { padding: 18px 20px 24px; display: grid; gap: 16px; }
 .form label, .form fieldset { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
@@ -576,6 +617,7 @@ h1 {
   .foot { position: sticky; bottom: 0; background: var(--panel); }
   .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
   .chip { flex: none; }
+  .kpanel { display: none !important; }
   .scroll.frame { overflow: visible; }
   .kframe { flex: none; height: 72dvh; }
   .toast { bottom: calc(52dvh + 12px); }

@@ -26,6 +26,7 @@ const STATIONS = [
   { name: '부산대역', lng: 129.08936, lat: 35.22964 },
   { name: '장전역', lng: 129.08810, lat: 35.23821 },
 ];
+const LAB = { name: '연구동', lng: 129.0769375, lat: 35.2358358 }; // 부산대 과학기술연구동. 시간 기준점
 const PRICES = ['~8천', '8천~1.2만', '1.2만~2만', '2만+'];
 const PARTY = ['2인', '3인', '둘 다 좋음'];
 const TAGS = ['2인분부터', '웨이팅', '좌석 넉넉', '가성비', '늦게까지', '포장'];
@@ -46,16 +47,13 @@ function meters(a1, o1, a2, o2) {
   const x = Math.sin((a2 - a1) * r / 2) ** 2 + Math.cos(a1 * r) * Math.cos(a2 * r) * Math.sin((o2 - o1) * r / 2) ** 2;
   return 2 * 6371000 * Math.asin(Math.sqrt(x));
 }
-// ponytail: 직선거리 x1.3 을 분속 75m 로 나눈 어림값. 실제 길찾기는 카카오맵에서
-function nearest(p) {
-  let best;
-  for (const s of STATIONS) {
-    const d = meters(p.lat, p.lng, s.lat, s.lng);
-    if (!best || d < best.d) best = { name: s.name, d };
-  }
-  return { name: best.name, min: Math.max(1, Math.round(best.d * 1.3 / 75)) };
+// 연구동에서 걸어서 몇 분: OSM 도보 길로 미리 계산한 값(tools/walk_times.py).
+// 공공데이터에 없는 곳은 같은 건물 좌표의 값을 쓰고, 그것도 없으면 직선거리 x1.4 / 분속 75m 어림
+function labMin(p) {
+  const w = pubOf(p)?.extra?.w ?? S.wByCoord.get(`${p.lat},${p.lng}`);
+  return w || Math.max(1, Math.round(meters(p.lat, p.lng, LAB.lat, LAB.lng) * 1.4 / 75));
 }
-const walk = p => { const w = nearest(p); return `${w.name} ${w.min}분`; };
+const walk = p => `연구동 ${labMin(p)}분`;
 const avg = p => {
   const v = Object.values(p.ratings || {}).map(r => r.score).filter(Boolean);
   return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
@@ -73,6 +71,7 @@ const S = {
   pub: [],
   pubById: new Map(),
   links: new Map(), // 가게 ref -> 카카오 장소 id
+  wByCoord: new Map(), // 좌표 -> 연구동 도보 분 (같은 건물에 있는 우리 기록용)
   kk: new Map(), // 공공데이터 id -> { leaf: 카카오 분류(대표 메뉴), id }. 메모리에만 (카카오 규정: 검색 결과 저장 금지)
   kkState: 'idle', // idle | loading | done | off
   course: null, // 보고 있는 코스 id
@@ -290,20 +289,20 @@ const COURSES = [
   { id: 'sweet', t: '디저트 카페 순례', d: '디저트카페, 베이커리, 떡, 빙수', fit: has(/디저트|베이커리|제과|떡|아이스크림|빙수|도넛|케이크/) },
   { id: 'clean', t: '위생등급 받은 집', d: '부산시 위생등급 지정 업소', fit: p => !!pubOf(p)?.extra?.hygiene },
   { id: 'metro', t: '1호선이 추천한 집', d: '부산교통공사 역주변 맛집', fit: p => !!pubOf(p)?.extra?.metro },
-  { id: 'near', t: '역 앞 3분 컷', d: '부산대역, 장전역 바로 앞', fit: p => nearest(p).min <= 3 },
+  { id: 'near', t: '연구동에서 가까운 집', d: '과학기술연구동에서 걸어서 가까운 순', fit: () => true, score: p => (isDone(p) ? 100 : 0) - labMin(p) },
 ];
 const isDone = p => !p.pub && p.status === 'done';
 // 고르는 순서: 이미 간 곳(진행도) > 우리 기록 > 위생등급, 1호선 추천 > 역에서 가까움
 const courseScore = p => {
   const pub = pubOf(p);
-  return (isDone(p) ? 4 : 0) + (!p.pub ? 2 : 0) + (pub?.extra?.hygiene ? 2 : 0) + (pub?.extra?.metro ? 2 : 0) - nearest(p).min * 0.12;
+  return (isDone(p) ? 4 : 0) + (!p.pub ? 2 : 0) + (pub?.extra?.hygiene ? 2 : 0) + (pub?.extra?.metro ? 2 : 0) - labMin(p) * 0.12;
 };
 function courseItems(c) {
   if (c.id === 'ours') return S.places.slice().sort(byRank);
   const mine = new Map(S.places.filter(p => p.publicId).map(p => [p.publicId, p]));
   const pool = [...S.pub.map(p => mine.get(p.id) || p), ...S.places.filter(p => !p.publicId)];
   return pool.filter(c.fit)
-    .map(p => [courseScore(p), p])
+    .map(p => [(c.score || courseScore)(p), p])
     .sort((a, b) => b[0] - a[0] || a[1].name.localeCompare(b[1].name, 'ko'))
     .slice(0, 10)
     .map(x => x[1]);
@@ -340,7 +339,7 @@ function paintRoute() {
 function routeHTML(p) {
   return `<section class="route">
     <h3>여기까지 걸어서</h3>
-    <div class="from">${STATIONS.map(s => `<button type="button" data-from="${s.name}">${s.name}</button>`).join('')}<button type="button" data-from="me">내 위치</button><button type="button" data-from="pick">다른 가게</button></div>
+    <div class="from">${[LAB, ...STATIONS].map(s => `<button type="button" data-from="${s.name}">${s.name}</button>`).join('')}<button type="button" data-from="me">내 위치</button><button type="button" data-from="pick">다른 가게</button></div>
     <p class="route-out" id="route-out">${routeText()}</p>
     <a class="route-kakao" href="${kakaoRoute(p, null)}" target="_blank" rel="noopener">카카오맵 길찾기 (버스, 지하철 포함)</a>
   </section>`;
@@ -417,7 +416,9 @@ map.on('error', e => console.warn(e.error?.message || e));
 
 const panel = $('#panel');
 const narrow = () => innerWidth <= 720;
-const pad = () => (narrow() ? { top: 40, left: 20, right: 20, bottom: panel.offsetHeight + 16 } : { top: 40, left: panel.offsetWidth + 48, right: 40, bottom: 40 });
+const pad = () => (narrow()
+  ? { top: 40, left: 20, right: 20, bottom: panel.offsetHeight + 16 }
+  : { top: 40, left: panel.offsetWidth + 48 + ($('#kpanel').hidden ? 0 : $('#kpanel').offsetWidth + 12), right: 40, bottom: 40 });
 function visibleBox() { // 패널에 가린 부분 빼고 실제로 보이는 영역
   const p = pad();
   const { clientWidth: w, clientHeight: h } = map.getCanvas();
@@ -562,6 +563,10 @@ function setupLayers() {
     el.innerHTML = `<b>1</b>${s.name}`;
     new maplibregl.Marker({ element: el, anchor: 'left', offset: [10, 0] }).setLngLat([s.lng, s.lat]).addTo(map);
   }
+  const lab = document.createElement('div');
+  lab.className = 'stn lab';
+  lab.innerHTML = '<b>연</b>과학기술연구동 (시간 기준)';
+  new maplibregl.Marker({ element: lab, anchor: 'left', offset: [-11, 0] }).setLngLat([LAB.lng, LAB.lat]).addTo(map);
 }
 
 function syncDots() {
@@ -713,6 +718,7 @@ function go(v) {
   if (v !== 'form') { dropDraftPin(); S.draft = null; }
   if (v === 'list' || v === 'form' || v === 'course') { S.sel = null; showRing(null); clearRoute(); }
   if (v === 'list' || v === 'form' || v === 'settings') { S.course = null; clearCoursePins(); }
+  if (v !== 'detail') closeKakao();
   ({ list: renderListShell, detail: renderDetail, form: renderForm, settings: renderSettings, course: renderCourse })[v]();
   setLive();
   if (booted) syncPins();
@@ -879,7 +885,7 @@ function renderCourse(fit = true) {
           <span class="nm">${esc(p.name)} <small>(${esc(summary(p))})</small></span>
           <span class="meta">${esc(tags)}</span>
         </button>
-        ${isDone(p) ? '<span class="stamp" aria-label="도장 찍음">도장</span>' : `<button type="button" class="stamp-btn" data-stamp="${esc(k)}">도장 찍기</button>`}
+        ${isDone(p) ? `<div class="done-side"><span class="stamp" aria-label="도장 찍음">도장</span>${canWrite() ? starPick(p) : ''}</div>` : `<button type="button" class="stamp-btn" data-stamp="${esc(k)}">도장 찍기</button>`}
       </li>`;
     }).join('') || '<li class="empty"><b>아직 없음</b><span>지도에서 가게 골라 추가하면 채워짐</span></li>'}</ol></div>
   </div>`;
@@ -931,6 +937,53 @@ async function stampPlace(key, btn) {
     if (btn) { btn.disabled = false; btn.textContent = '도장 찍기'; }
   }
 }
+
+/* 우리 별점: 별 한 번 눌러 바로 저장. 별점 남기면 도장도 같이 찍힘 */
+const starPick = p => {
+  const mine = p.ratings?.[S.who]?.score || 0;
+  return `<span class="pick" role="group" aria-label="내 별점">${[1, 2, 3, 4, 5].map(i =>
+    `<button type="button" data-rate="${i}" data-rid="${esc(p.id)}" class="${i <= mine ? 'f' : ''}" aria-label="${i}점"></button>`).join('')}</span>`;
+};
+async function quickRate(id, score) {
+  if (!canWrite()) { toast('별점 남기려면 먼저 연결'); go('settings'); return; }
+  const p = S.places.find(x => x.id === id);
+  if (!p) return;
+  const note = p.ratings?.[S.who]?.note ?? '';
+  try {
+    await rpc('save_place', {
+      p: { id: p.id, name: p.name, cat: p.cat, status: 'done', lat: p.lat, lng: p.lng, addr: p.addr, menu: p.menu, price: p.price, party: p.party, tags: p.tags, public_id: p.publicId || null },
+      _who: S.who, _score: score, _note: note,
+    });
+    await load();
+    toast(`${p.name} 별 ${score}개`);
+  } catch (x) { toast(x.message, true); }
+}
+
+/* 넓은 화면: 카카오맵 장소 페이지를 패널 오른쪽에 따로 띄움 */
+const kpanel = $('#kpanel');
+async function openKakao(p) {
+  const key = keyOf(p);
+  if (kpanel.dataset.key === key && !kpanel.hidden) return;
+  kpanel.dataset.key = key;
+  kpanel.hidden = false;
+  $('#kname').textContent = p.name;
+  $('#kopen').href = kakaoSearch(p);
+  $('#kbody').innerHTML = '<p class="loading">카카오맵에서 찾는 중</p>';
+  let id = null;
+  try { id = await kakaoIdFor(p); } catch (x) { console.warn(x); }
+  if (kpanel.dataset.key !== key) return;
+  if (id) $('#kopen').href = `https://place.map.kakao.com/${encodeURIComponent(id)}`;
+  $('#kbody').innerHTML = id
+    ? `<iframe class="kframe" src="https://place.map.kakao.com/${encodeURIComponent(id)}" title="카카오맵 ${esc(p.name)}"></iframe>`
+    : `<div class="empty"><b>카카오맵에서 못 찾음</b><span>새로 생겼거나 이름이 다를 수 있음</span><a class="btn" href="${kakaoSearch(p)}" target="_blank" rel="noopener">카카오맵에서 직접 찾기</a></div>`;
+}
+function closeKakao() {
+  if (kpanel.hidden) return;
+  kpanel.hidden = true;
+  kpanel.dataset.key = '';
+  $('#kbody').innerHTML = '';
+}
+$('#kclose').addEventListener('click', closeKakao);
 
 function celebrate(title) {
   const el = document.createElement('div');
@@ -1011,7 +1064,8 @@ function infoOurs(p) {
     </dl>
     ${p.tags?.length ? `<p class="tags">${p.tags.map(t => `<span>${esc(t)}</span>`).join('')}</p>` : ''}
     <section class="rates">
-      <h3>우리 평점<b>${a ? a.toFixed(1) : '-'}</b></h3>
+      <h3>우리 별점<b>${a ? a.toFixed(1) : '-'}</b></h3>
+      ${canWrite() ? `<div class="mine"><span>내 별점 (${esc(S.who)})</span>${starPick(p)}</div>` : ''}
       ${rates.length ? rates.map(([who, r]) => `<div class="rate">
         <span class="who">${esc(who)}</span>${squares(r.score)}
         ${r.note ? `<p>${esc(r.note)}</p>` : ''}
@@ -1024,12 +1078,14 @@ function infoOurs(p) {
       <button type="button" class="btn danger" data-act="del">삭제</button>
     </div>
     <nav class="links"><a href="${kakaoSearch(p)}" target="_blank" rel="noopener">카카오맵 새 창</a><a href="${naver(p)}" target="_blank" rel="noopener">네이버지도</a></nav>
-    <p class="stamp">${esc(p.addedBy || '')} 추가 | ${day(p.updatedAt)} ${esc(p.updatedBy || '')} 수정</p>
+    <p class="byline">${esc(p.addedBy || '')} 추가 | ${day(p.updatedAt)} ${esc(p.updatedBy || '')} 수정</p>
   </div>`;
 }
 
 function renderDetail() {
   const p = find(S.sel);
+  const wide = !narrow(); // 넓은 화면은 카카오맵을 오른쪽 별도 패널로, 폰은 탭으로
+  if (wide) { S.sub = 'info'; openKakao(p); }
   const k = S.sub === 'kakao';
   view.innerHTML = `<div class="pane">
     <div class="topbar"><button type="button" class="back" data-act="back">← ${S.course ? '코스' : '목록'}</button><span>${p.pub ? '공공데이터' : p.status === 'want' ? '가볼 곳' : '가봄'}</span></div>
@@ -1037,13 +1093,13 @@ function renderDetail() {
       <p class="cat" style="--c:${COLOR[p.cat] || '#999'}"><i></i>${esc(p.cat)}${p.pub ? ` | ${esc(p.sub)}` : ''}</p>
       <h2>${esc(p.name)}${isDone(p) ? '<span class="cleared">도장</span>' : ''}</h2>
       <p class="sumline">${esc(summary(p))}</p>
-      <p class="where">${esc(p.addr || '')}${p.floor ? ` ${esc(p.floor)}층` : ''}<span>${esc(walk(p))} (직선 어림)</span></p>
+      <p class="where">${esc(p.addr || '')}${p.floor ? ` ${esc(p.floor)}층` : ''}<span>${esc(walk(p))} (걸어서)</span></p>
       ${badges(p)}
     </header>
-    <div class="tabs" role="tablist">
+    ${wide ? '' : `<div class="tabs" role="tablist">
       <button role="tab" type="button" data-sub="info" aria-selected="${!k}">${p.pub ? '정보' : '우리 기록'}</button>
       <button role="tab" type="button" data-sub="kakao" aria-selected="${k}">카카오맵 별점, 후기</button>
-    </div>
+    </div>`}
     <div class="scroll${k ? ' frame' : ''}" id="dbody">${k ? '<p class="loading">카카오맵에서 찾는 중</p>' : p.pub ? infoPub(p) : infoOurs(p)}</div>
   </div>`;
   if (k) mountKakao(p);
@@ -1211,8 +1267,9 @@ function startDraft(base) {
 
 /* 이벤트: 패널 안 클릭은 전부 여기서 */
 view.addEventListener('click', async e => {
-  const t = e.target.closest('[data-tab],[data-sub],[data-cat],[data-id],[data-act],[data-from],[data-course],[data-stamp]');
+  const t = e.target.closest('[data-tab],[data-sub],[data-cat],[data-id],[data-act],[data-from],[data-course],[data-stamp],[data-rate]');
   if (!t) return;
+  if (t.dataset.rate) { quickRate(t.dataset.rid, Number(t.dataset.rate)); return; }
   if (t.dataset.course) { S.course = t.dataset.course; go('course'); return; }
   if (t.dataset.stamp) { stampPlace(t.dataset.stamp, t); return; }
   if (t.dataset.from) {
@@ -1238,7 +1295,7 @@ view.addEventListener('click', async e => {
         { enableHighAccuracy: true, timeout: 10000 });
       return;
     }
-    const s = STATIONS.find(x => x.name === f);
+    const s = [LAB, ...STATIONS].find(x => x.name === f);
     findRoute({ name: s.name, lng: s.lng, lat: s.lat }, to);
     return;
   }
@@ -1354,6 +1411,7 @@ refresh();
     S.asOf = j.asOf.replace(/^(\d{4})(\d{2})$/, '$1.$2');
     S.pub = j.rows.map(([id, name, cat, sub, lng, lat, addr, floor, extra]) => ({ id, name, cat, sub, lng, lat, addr, floor, extra: extra || {}, pub: true }));
     S.pubById = new Map(S.pub.map(p => [p.id, p]));
+    for (const p of S.pub) if (p.extra.w) S.wByCoord.set(`${p.lat},${p.lng}`, p.extra.w);
   });
   await Promise.all([pubLoad, load().catch(x => toast(x.message, true))]);
   refresh();
@@ -1364,7 +1422,7 @@ refresh();
   booted = true;
   subscribe();
   kakaoScan().catch(x => { console.warn(x); S.kkState = 'off'; });
-  if (!S.sel) map.fitBounds([[129.0805, 35.2262], [129.0935, 35.2405]], { padding: pad(), duration: REDUCE ? 0 : 1800, easing: t => 1 - Math.pow(1 - t, 3) });
+  if (!S.sel) map.fitBounds([[129.0762, 35.2262], [129.0935, 35.2405]], { padding: pad(), duration: REDUCE ? 0 : 1800, easing: t => 1 - Math.pow(1 - t, 3) });
   if (S.view === 'list') renderList();
 })().catch(x => {
   console.error(x);
