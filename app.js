@@ -189,7 +189,7 @@ function refPhoto(p) {
 }
 // 메뉴 종류별 예시 사진 (가게 실제 사진 아님). 가게 이름, 카카오 분류, 우리 메뉴로 먼저 찾고, 없으면 상가정보 업종, 분류로
 const MENU_RULES = [
-  ['malatang', /마라|훠궈/], ['ramen', /라멘|라면/], ['udon', /우동|소바|메밀/], ['tonkatsu', /돈까스|돈가스|카츠|가츠|경양식/],
+  ['malatang', /마라|훠궈/], ['izakaya', /하이볼|이자카야/], ['ramen', /라멘|라면/], ['udon', /우동|소바|메밀/], ['tonkatsu', /돈까스|돈가스|카츠|가츠|경양식/],
   ['sushi', /초밥|스시|오마카세/], ['sashimi', /횟집|사시미|활어|생선회|연어|(^|[\s,/|])회($|[\s,/|])/], ['donburi', /덮밥|돈부리|규동|사케동|텐동|일식 가정식|일본 가정식/],
   ['curry', /카레|커리/], ['chinese', /짜장|짬뽕|탕수육|중식|중국|딤섬|양꼬치/], ['pho', /쌀국수|베트남|분짜|반미|팟타이|태국|동남아|아시안/],
   ['gukbap', /국밥|순대국|순댓국|수육|설렁탕|곰탕/], ['gopchang', /곱창|막창|대창/], ['jokbal', /족발|보쌈/], ['naengmyeon', /냉면|밀면/],
@@ -205,8 +205,9 @@ const MENU_BY_CAT = { 한식: 'baekban', 중식: 'chinese', 일식: 'sushi', 양
 function menuKey(p) {
   const pub = pubOf(p);
   const first = `${p.name} ${(pub && S.kk.get(pub.id)?.leaf) || ''} ${p.menu || ''} ${pub?.extra?.metro?.menu || ''}`;
-  const then = `${pub?.sub || ''}`;
-  for (const t of [first, then]) for (const [k, re] of MENU_RULES) if (re.test(t)) return k;
+  for (const [k, re] of MENU_RULES) if (re.test(first)) return k;
+  if (!p.pub && MENU_BY_CAT[p.cat]) return MENU_BY_CAT[p.cat]; // 우리 기록은 우리가 고른 분류가 상가정보 업종보다 먼저
+  for (const [k, re] of MENU_RULES) if (re.test(pub?.sub || '')) return k;
   return MENU_BY_CAT[p.cat] || 'baekban';
 }
 const menuPhoto = p => {
