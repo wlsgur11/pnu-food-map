@@ -39,7 +39,7 @@ button { cursor: pointer; }
 /* ---------- 패널 ---------- */
 .panel {
   position: fixed;
-  top: max(16px, env(safe-area-inset-top));
+  top: calc(max(16px, env(safe-area-inset-top)) + 56px); /* 위에 지도 검색창 */
   left: max(16px, env(safe-area-inset-left));
   bottom: max(16px, env(safe-area-inset-bottom));
   width: var(--panel-w);
@@ -501,6 +501,38 @@ h1 {
 .photo-acts { display: flex; gap: 8px; }
 .detail .photo-acts .btn { height: 40px; font-size: 13px; cursor: pointer; }
 
+/* 지도 검색창: 넓은 화면은 패널 바로 위, 폰은 화면 맨 위 */
+.msearch {
+  position: fixed; z-index: 7;
+  top: max(16px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); width: var(--panel-w);
+}
+.msearch input {
+  width: 100%; height: 46px; padding: 0 14px 0 42px; border: 1px solid var(--ink); border-radius: 0;
+  background: var(--panel); font-size: 15px; font-weight: 600; box-shadow: 8px 8px 0 rgba(21, 23, 26, .07);
+  -webkit-appearance: none; appearance: none;
+}
+.msearch::before { /* 돋보기: 네모 렌즈 + 손잡이 */
+  content: ''; position: absolute; left: 15px; top: 15px; width: 11px; height: 11px; border: 2px solid var(--ink); pointer-events: none;
+}
+.msearch::after { content: ''; position: absolute; left: 27px; top: 28px; width: 6px; height: 2px; background: var(--ink); transform: rotate(45deg); pointer-events: none; }
+.msearch input:focus { outline: none; box-shadow: 4px 4px 0 var(--l1); }
+.msearch ul {
+  list-style: none; margin: 6px 0 0; padding: 4px 0; max-height: min(60vh, 440px); overflow-y: auto;
+  background: var(--panel); border: 1px solid var(--ink); box-shadow: 8px 8px 0 rgba(21, 23, 26, .1); animation: fade .15s ease both;
+}
+.msearch ul[hidden] { display: none; }
+.msearch li button {
+  width: 100%; display: grid; grid-template-columns: 10px 1fr; column-gap: 12px; row-gap: 2px; align-items: center;
+  padding: 10px 14px; border: 0; background: none; text-align: left;
+}
+.msearch li button:hover, .msearch li button:focus-visible { background: var(--wash); outline: none; }
+.msearch li i { grid-row: span 2; width: 10px; height: 10px; background: var(--c); }
+.msearch li b { font-size: 14.5px; font-weight: 800; }
+.msearch li b em { margin-left: 6px; font-style: normal; font-size: 10.5px; color: var(--l1); }
+.msearch li small { font-size: 12px; color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.msearch .none { padding: 12px 14px; font-size: 13px; color: var(--mute); }
+.warn { margin: 0; padding: 10px 12px; background: #fff3ea; border-left: 3px solid var(--l1); font-size: 12.5px; font-weight: 600; color: #a14400; line-height: 1.5; }
+
 /* 폼 */
 .form { padding: 18px 20px 24px; display: grid; gap: 16px; }
 .form label, .form fieldset { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
@@ -646,6 +678,8 @@ h1 {
   .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
   .chip { flex: none; }
   .kpanel { display: none !important; }
+  .msearch { top: max(10px, env(safe-area-inset-top)); left: 10px; right: 54px; width: auto; }
+  .msearch input { height: 42px; box-shadow: 0 4px 14px rgba(21, 23, 26, .16); }
   .scroll.frame { overflow: visible; }
   .kframe { flex: none; height: 72dvh; }
   .toast { bottom: calc(52dvh + 12px); }

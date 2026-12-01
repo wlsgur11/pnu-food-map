@@ -10,10 +10,15 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="style.css?v=18">
 </head>
 <body>
 <div id="map" aria-label="지도"></div>
+
+<div class="msearch" role="search">
+  <input id="mq" type="search" placeholder="가게 이름, 메뉴로 찾기" autocomplete="off" enterkeyhint="search" aria-label="지도에서 가게 찾기" aria-controls="mres">
+  <ul id="mres" hidden></ul>
+</div>
 
 <aside class="panel" id="panel" data-sheet="mid">
   <button class="handle" id="handle" type="button" aria-label="패널 크기 바꾸기"><i></i></button>
@@ -41,6 +46,6 @@
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
-<script src="app.js?v=17"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>
