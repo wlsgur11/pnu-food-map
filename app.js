@@ -370,7 +370,7 @@ const has = re => p => re.test(textOf(p));
 const COURSES = [
   { id: 'ours', t: '우리가 고른 집', d: '둘이 직접 넣은 곳 전부' },
   { id: 'soup', t: '비 오는 날 국물', d: '국밥, 칼국수, 라멘, 짬뽕, 마라탕', fit: has(/국밥|해장국|칼국수|국수|라면|라멘|짬뽕|우동|찌개|전골|감자탕|순대국|순댓국|마라|쌀국수|샤브/) },
-  { id: 'meat', t: '시험 끝난 날 고기', d: '삼겹살, 갈비, 곱창, 족발', fit: has(/육류|고기|삼겹|갈비|곱창|막창|족발|보쌈|닭요리|양꼬치|스테이크|구이/) },
+  { id: 'meat', t: '시험 끝난 날 고기', d: '삼겹살, 갈비, 곱창, 족발', fit: has(/육류|고기|삼겹|갈비|곱창|막창|족발|보쌈|닭요리|양꼬치|스테이크/) }, // '구이' 는 명란구이 같은 안주까지 걸려서 뺌
   { id: 'quick', t: '수업 사이 빠른 한 끼', d: '분식, 김밥, 토스트, 도시락, 버거', fit: has(/분식|김밥|떡볶이|토스트|도시락|덮밥|샌드위치|햄버거|버거/) },
   { id: 'jp', t: '일식 도장깨기', d: '초밥, 돈까스, 라멘, 덮밥', fit: p => p.cat === '일식' },
   { id: 'cn', t: '중식, 마라 투어', d: '짜장, 짬뽕, 마라탕, 양꼬치', fit: p => p.cat === '중식' },
@@ -385,7 +385,7 @@ const isDone = p => !p.pub && p.status === 'done';
 // 고르는 순서: 이미 간 곳(진행도) > 우리 기록 > 위생등급, 1호선 추천 > 역에서 가까움
 const courseScore = p => {
   const pub = pubOf(p);
-  return (isDone(p) ? 4 : 0) + (!p.pub ? 2 : 0) + (pub?.extra?.hygiene ? 2 : 0) + (pub?.extra?.metro ? 2 : 0) - labMin(p) * 0.12;
+  return (isDone(p) ? 100 : 0) + (!p.pub ? 2 : 0) + (pub?.extra?.hygiene ? 2 : 0) + (pub?.extra?.metro ? 2 : 0) - labMin(p) * 0.12;
 };
 function courseItems(c) {
   if (c.id === 'ours') return S.places.slice().sort(byRank);
