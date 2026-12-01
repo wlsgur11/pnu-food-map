@@ -107,20 +107,23 @@ const db = SUPABASE_URL && window.supabase ? window.supabase.createClient(SUPABA
 
 async function load() {
   if (!db) return;
-  const [p, r, l] = await Promise.all([
+  const [p, r, l, ph] = await Promise.all([
     db.from('places').select('*'),
     db.from('ratings').select('*'),
     db.from('kakao_links').select('*'),
+    db.from('photos').select('place_id, who, updated_at'), // 사진 글자는 무거워서 볼 때 따로 받음
   ]);
   const err = p.error || r.error || l.error;
   if (err) throw new Error(`DB 읽기 실패: ${err.message}`);
   const rs = {};
   for (const x of r.data) (rs[x.place_id] ??= {})[x.who] = { score: x.score, note: x.note, at: x.updated_at };
+  const photos = new Map((ph.error ? [] : ph.data).map(x => [x.place_id, x])); // 표가 아직 없으면(photos.sql 전) 사진 없이
   const list = p.data.map(x => ({
     id: x.id, name: x.name, cat: x.cat, status: x.status, lat: x.lat, lng: x.lng,
     addr: x.addr, menu: x.menu, price: x.price, party: x.party, tags: x.tags || [],
     publicId: x.public_id, addedBy: x.added_by, updatedBy: x.updated_by, updatedAt: x.updated_at, createdAt: x.created_at,
     ratings: rs[x.id] || {},
+    photo: photos.get(x.id)?.updated_at || null, photoBy: photos.get(x.id)?.who || '',
   }));
   for (const x of l.data) S.links.set(x.ref, x.kakao_id);
   if (JSON.stringify(list) === JSON.stringify(S.places)) return;
@@ -164,6 +167,44 @@ async function rpc(fn, args) {
     throw new Error('암호가 바뀌었거나 틀림. 연결 다시');
   }
   throw new Error(`저장 실패: ${error.message}`);
+}
+
+/* ---------- 사진 ---------- */
+// 우리 사진: 가게마다 한 장(photos 표). 없으면 카카오 이미지 검색 썸네일을 '참고 사진'으로 (저장 안 함, Edge Function)
+const PHOTO_FN = `${SUPABASE_URL}/functions/v1/photo-search`;
+const photoData = new Map();
+const refData = new Map();
+function ourPhoto(p) {
+  if (p.pub || !p.photo || !db) return Promise.resolve(null);
+  const k = `${p.id}|${p.photo}`; // 바꾸면 updated_at 이 달라져 새로 받음
+  if (!photoData.has(k)) photoData.set(k, db.from('photos').select('data').eq('place_id', p.id).maybeSingle().then(r => r.data?.data || null, () => null));
+  return photoData.get(k);
+}
+function refPhoto(p) {
+  const menu = summary(p).split(/[,+/]/)[0].trim();
+  const q = `부산대 ${p.name} ${menu}`.trim();
+  if (!refData.has(q)) refData.set(q, fetch(`${PHOTO_FN}?q=${encodeURIComponent(q)}`).then(r => (r.ok ? r.json() : []), () => []).then(a => a[0] || null));
+  return refData.get(q);
+}
+async function photoFor(p) {
+  const mine = await ourPhoto(p);
+  if (mine) return { src: mine, ours: true, by: p.photoBy };
+  const r = await refPhoto(p);
+  return r && { src: r.thumb, site: r.site, doc: r.doc };
+}
+// 폰 사진을 긴 쪽 720px JPEG 로 줄여서 올림 (100KB 안팎)
+async function uploadPhoto(id, file) {
+  if (!canWrite()) { toast('사진 올리려면 먼저 연결 (공유 암호)'); go('settings'); return; }
+  try {
+    const bmp = await createImageBitmap(file);
+    const s = Math.min(1, 720 / Math.max(bmp.width, bmp.height));
+    const c = Object.assign(document.createElement('canvas'), { width: Math.round(bmp.width * s), height: Math.round(bmp.height * s) });
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    toast('사진 올리는 중');
+    await rpc('save_photo', { _place_id: id, _who: S.who, _data: c.toDataURL('image/jpeg', .8) });
+    await load();
+    toast('사진 올림');
+  } catch (x) { toast(/photos|save_photo/.test(x.message) ? '사진 표가 아직 없음 (photos.sql 실행 전)' : x.message, true); }
 }
 
 /* ---------- 카카오 ---------- */
@@ -594,13 +635,21 @@ function showTip(p, x, y) {
     const a = p.pub ? null : avg(p);
     const menu = summary(p);
     const notes = p.pub ? '' : notesOf(p);
-    tip.dataset.k = keyOf(p);
-    tip.innerHTML = `<b>${esc(p.name)}</b>
+    const k = keyOf(p);
+    tip.dataset.k = k;
+    tip.innerHTML = `<span class="t-img" hidden></span><b>${esc(p.name)}</b>
       <span class="t-meta"><i style="--c:${COLOR[p.cat] || '#999'}"></i>${esc(p.cat)}${menu ? ` | ${esc(menu)}` : ''}</span>
       ${a ? `<span class="t-score">${squares(Math.round(a))}<em>${a.toFixed(1)}</em><small>리뷰 ${Object.keys(p.ratings).length}</small></span>` : !p.pub && p.status === 'want' ? '<span class="t-meta">가볼 곳</span>' : ''}
       ${notes ? `<span class="t-note">${esc(notes)}</span>` : ''}
       ${p.pub ? `<span class="t-src">${p.extra?.hygiene ? '위생등급 지정 | ' : ''}눌러서 카카오 별점 보기</span>` : ''}`;
     tip.hidden = false;
+    photoFor(p).then(ph => {
+      const box = tip.querySelector('.t-img');
+      if (!ph || tip.dataset.k !== k || tip.hidden || !box) return;
+      box.className = `t-img${ph.ours ? '' : ' ref'}`;
+      box.innerHTML = `<img src="${esc(ph.src)}" alt=""><em>${ph.ours ? '우리 사진' : `참고 사진 | ${esc(ph.site || '웹')}`}</em>`;
+      box.hidden = false;
+    });
   }
   const w = tip.offsetWidth;
   const h = tip.offsetHeight;
@@ -1031,6 +1080,7 @@ function whereAt(p) {
 function infoPub(p) {
   const m = p.extra?.metro;
   return `<div class="detail">
+    <figure class="dphoto" id="dphoto" hidden></figure>
     <dl class="facts">
       ${row('추천 메뉴', m ? `${esc(m.menu)}<small>부산교통공사 역주변 맛집 (2022)</small>` : soft(`${kakaoAt()}의 메뉴`))}
       ${row('리뷰 요약', soft(`${kakaoAt()} 맨 위`))}
@@ -1050,6 +1100,8 @@ function infoOurs(p) {
   const a = avg(p);
   const rates = Object.entries(p.ratings || {});
   return `<div class="detail">
+    <figure class="dphoto" id="dphoto" hidden></figure>
+    ${canWrite() ? `<div class="photo-acts"><label class="btn">${p.photo ? '사진 바꾸기' : '사진 올리기'}<input type="file" accept="image/*" data-photo="${esc(p.id)}" hidden></label>${p.photo ? '<button type="button" class="btn danger" data-act="photo-del">사진 지우기</button>' : ''}</div>` : ''}
     <dl class="facts">
       ${row('추천 메뉴', esc(p.menu || summary(p)) || '-')}
       ${row('1인 가격', esc(p.price) || '-')}
@@ -1096,6 +1148,18 @@ function renderDetail() {
     <div class="scroll${k ? ' frame' : ''}" id="dbody">${k ? '<p class="loading">카카오맵에서 찾는 중</p>' : p.pub ? infoPub(p) : infoOurs(p)}</div>
   </div>`;
   if (k) mountKakao(p);
+  else fillPhoto(p);
+}
+
+async function fillPhoto(p) {
+  const ph = await photoFor(p);
+  const fig = $('#dphoto');
+  if (!ph || !fig || S.sel !== keyOf(p)) return;
+  fig.className = `dphoto${ph.ours ? '' : ' ref'}`;
+  fig.innerHTML = `<img src="${esc(ph.src)}" alt="${esc(p.name)} 사진"><figcaption>${ph.ours
+    ? `우리 사진${ph.by ? ` | ${esc(ph.by)}` : ''}`
+    : `참고 사진 (카카오 이미지 검색, 엉뚱할 수 있음) | <a href="${esc(ph.doc)}" target="_blank" rel="noopener">${esc(ph.site || '출처')}</a>`}</figcaption>`;
+  fig.hidden = false;
 }
 
 async function mountKakao(p) {
@@ -1302,6 +1366,9 @@ view.addEventListener('click', async e => {
         go('list'); refresh();
       } catch (x) { toast(x.message, true); t.disabled = false; }
       break;
+    case 'photo-del':
+      try { await rpc('save_photo', { _place_id: p.id, _who: S.who, _data: null }); await load(); toast('사진 지움'); } catch (x) { toast(x.message, true); }
+      break;
     case 'logout':
       S.pass = null; store.set('pass', null);
       toast('연결 끊음'); go('list');
@@ -1317,6 +1384,7 @@ view.addEventListener('click', async e => {
   }
 });
 view.addEventListener('change', e => {
+  if (e.target.dataset.photo && e.target.files[0]) { uploadPhoto(e.target.dataset.photo, e.target.files[0]); return; }
   if (e.target.id !== 'sort') return;
   S.sort = e.target.value;
   store.set('sort', S.sort);

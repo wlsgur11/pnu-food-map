@@ -45,6 +45,17 @@
 2. `python tools/build_public.py 상가정보.zip 위생등급.csv 역주변음식점.csv`
 3. 커밋, 푸시
 
+## 사진 (한 번만)
+
+호버 카드와 상세 맨 위에 사진. 우리가 올린 사진이 먼저, 없으면 카카오 이미지 검색 썸네일을 "참고 사진"으로.
+
+1. 우리 사진: SQL Editor 에 `supabase/photos.sql` 붙여넣고 Run (암호 줄 없음)
+2. 참고 사진: Supabase > Edge Functions > Deploy a new function > Via Editor
+   - 이름 `photo-search`, 내용은 `supabase/functions/photo-search/index.ts`
+   - 함수 설정에서 Verify JWT(Enforce JWT verification) 끄기
+   - Edge Functions > Secrets 에 `KAKAO_REST_KEY` = 카카오 앱 REST API 키
+3. 카카오 검색 결과는 저장하지 않고, AI 로 고르지 않음(카카오 정책). 규칙으로 고른 썸네일을 그때그때 띄우고 출처를 같이 표시
+
 ## 실제 건물 높이, 층수 (한 번만)
 
 3D 지도는 `data/buildings.json`(국토교통부 GIS건물통합정보)이 있으면 그 높이로 세우고, 가게를 고르면 그 층을 주황으로 칠함. 없으면 OSM 건물로 그림.
