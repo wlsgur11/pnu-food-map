@@ -81,6 +81,7 @@ const S = {
   draft: null,
   pass: store.get('pass'),
   who: store.get('who'),
+  invite: null, // 초대 링크로 들어왔을 때 키
   live: 'off',
 };
 const claimed = () => new Set(S.places.map(p => p.publicId).filter(Boolean));
@@ -673,20 +674,31 @@ async function save(e) {
   }
 }
 
+/* 연결 화면
+   - 친구: 초대 링크(#invite=키)로 들어오면 이름만 입력
+   - 개발자: 이름 + 암호로 연결, 연결 후 초대 링크 복사 */
 function renderSettings() {
+  const mode = S.invite ? 'invited' : canWrite() ? 'connected' : 'guest';
+  const head = {
+    invited: '<p class="who-card">초대 받음</p><p class="hint">이름만 정하면 바로 추가, 수정 가능</p>',
+    connected: `<p class="who-card">${esc(S.who)} 로 연결됨</p>`,
+    guest: '<p class="hint">보기만 할 땐 연결 필요 없음<br>친구는 받은 초대 링크로 들어오면 됨</p>',
+  }[mode];
   view.innerHTML = `<div class="pane">
     <div class="topbar"><button type="button" class="back" data-act="back">← 목록</button><span>연결</span></div>
     <div class="scroll"><form class="form" id="s">
-      ${canWrite() ? `<p class="who-card">${esc(S.who)} 로 연결됨</p>` : ''}
-      <p class="hint">보기만 할 땐 연결 필요 없음<br>추가, 수정은 둘만 아는 공유 암호 필요</p>
-      <label><span class="lbl">내 이름 (평점에 붙음)</span><input type="text" id="s-who" value="${esc(S.who)}" maxlength="20" placeholder="예: 진혁" autocomplete="off"></label>
-      <label><span class="lbl">공유 암호</span><input type="password" id="s-pass" autocomplete="current-password"></label>
-      <p class="hint">이 브라우저에만 저장됨</p>
+      ${head}
+      <label><span class="lbl">내 이름 (평점에 붙음, 서로 다르게)</span><input type="text" id="s-who" value="${esc(S.who)}" maxlength="20" placeholder="예: 진혁" autocomplete="off"></label>
+      ${mode === 'guest' ? '<label><span class="lbl">관리자 암호</span><input type="password" id="s-pass" autocomplete="current-password"></label>' : ''}
       <p class="err" id="s-err" hidden></p>
-      <div class="acts">
-        <button class="btn primary" type="submit" id="s-go">연결</button>
-        <button class="btn" type="button" data-act="logout"${S.pass ? '' : ' disabled'}>연결 끊기</button>
-      </div>
+      <button class="btn primary" type="submit" id="s-go">${{ invited: '시작', connected: '이름 저장', guest: '연결' }[mode]}</button>
+      ${mode === 'connected' ? `
+        <div class="acts">
+          <button class="btn" type="button" data-act="invite">친구 초대 링크 복사</button>
+          <button class="btn" type="button" data-act="logout">연결 끊기</button>
+        </div>
+        <p class="hint">링크 가진 사람은 누구나 수정 가능. 새면 암호 바꾸고 새 링크 보내기</p>
+        <p class="invite-link" id="s-link" hidden></p>` : ''}
     </form></div>
   </div>`;
   $('#s').addEventListener('submit', connect);
@@ -695,16 +707,23 @@ function renderSettings() {
 async function connect(e) {
   e.preventDefault();
   const who = $('#s-who').value.trim();
-  const pass = $('#s-pass').value;
   const err = $('#s-err');
   const fail = m => { err.textContent = m; err.hidden = false; $('#s-go').disabled = false; };
-  if (!db) return fail('DB 설정 전. 관리자가 Supabase 키 넣어야 함');
-  if (!who || !pass) return fail('이름, 암호 둘 다 입력');
+  if (!who) return fail('이름 입력');
+  if (canWrite() && !S.invite) { // 이미 연결됨: 이름만 바꿈
+    S.who = who; store.set('who', who);
+    toast('이름 저장됨'); go('list');
+    return;
+  }
+  if (!db) return fail('DB 설정 전');
+  const invited = !!S.invite;
+  const pass = S.invite || $('#s-pass')?.value;
+  if (!pass) return fail('암호 입력');
   $('#s-go').disabled = true;
   const { data, error } = await db.rpc('check_pass', { pass });
   if (error) return fail(`확인 실패: ${error.message}`);
-  if (!data) return fail('암호 틀림');
-  S.who = who; S.pass = pass;
+  if (!data) { S.invite = null; return fail(invited ? '초대 링크가 만료됨. 새 링크 받기' : '암호 틀림'); }
+  S.who = who; S.pass = pass; S.invite = null;
   store.set('who', who); store.set('pass', pass);
   toast(`${who} 로 연결됨`);
   go('list');
@@ -780,6 +799,14 @@ view.addEventListener('click', async e => {
       S.pass = null; store.set('pass', null);
       toast('연결 끊음'); go('list');
       break;
+    case 'invite': {
+      const link = `${location.origin}${location.pathname}#invite=${encodeURIComponent(S.pass)}`;
+      const box = $('#s-link');
+      box.textContent = link; box.hidden = false;
+      try { await navigator.clipboard.writeText(link); toast('초대 링크 복사됨. 카톡으로 보내기'); }
+      catch { getSelection().selectAllChildren(box); toast('아래 링크 길게 눌러 복사'); }
+      break;
+    }
   }
 });
 view.addEventListener('input', e => {
@@ -816,7 +843,13 @@ function toast(msg, bad) {
 
 /* ---------- 시작 ---------- */
 requestAnimationFrame(() => document.body.classList.add('ready'));
-go('list');
+// 초대 링크(#invite=키): 키만 챙기고 주소창에서 바로 지움
+const invite = location.hash.match(/^#invite=(.+)$/);
+if (invite) {
+  S.invite = decodeURIComponent(invite[1]);
+  history.replaceState(null, '', location.pathname + location.search);
+}
+go(S.invite ? 'settings' : 'list');
 refresh();
 
 (async () => {

@@ -3,7 +3,7 @@
 부산대역 ~ 장전역 맛집 지도. 둘이 기록하고, 공공데이터는 보조로 깔림.
 
 - 지도: MapLibre + OpenFreeMap (키 필요 없음)
-- 우리 기록: Supabase. 보기는 누구나, 추가/수정은 공유 암호. 친구가 저장하면 바로 반영(실시간 구독)
+- 우리 기록: Supabase. 보기는 누구나, 추가/수정은 관리자 암호 또는 초대 링크. 친구가 저장하면 바로 반영(실시간 구독)
 - 가게 상세: 카카오맵 장소 페이지(별점, 후기, 사진)를 패널 안에 띄움. 네이버지도는 외부 삽입을 막아서 링크만
 - 주변 가게: `data/public.json` (공공데이터포털)
   - 소상공인시장진흥공단 상가(상권)정보 2026.09
@@ -16,8 +16,10 @@
 1. https://supabase.com 에서 새 프로젝트 (Region: Northeast Asia (Seoul))
 2. SQL Editor 에 `supabase/schema.sql` 붙여넣기, 맨 아래 `여기에-공유-암호` 를 바꾸고 Run
 3. Project Settings > API 에서 Project URL, anon(publishable) key 복사해서 `app.js` 맨 위 `SUPABASE_URL`, `SUPABASE_KEY` 에 넣기
+4. 사이트 `연결` > 이름 + 관리자 암호 > `친구 초대 링크 복사` > 친구한테 보내기
+   - 친구는 링크 누르고 이름만 입력하면 끝 (Supabase 가입 필요 없음)
 
-암호 바꾸기: SQL Editor 에서 맨 아래 insert 문만 새 암호로 다시 실행
+암호 바꾸기: SQL Editor 에서 맨 아래 insert 문만 새 암호로 다시 실행. 예전 초대 링크는 막히니 새로 보내기
 
 ### 카카오
 1. https://developers.kakao.com > 내 애플리케이션 > 애플리케이션 추가

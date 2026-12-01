@@ -1,7 +1,8 @@
 -- 부산대 밥지도 DB
 -- Supabase 대시보드 > SQL Editor 에 통째로 붙여넣고 Run.
--- 맨 아래 '여기에-공유-암호' 를 둘만 아는 암호로 바꾸고 실행할 것 (12자 이상 권장).
--- 읽기: 누구나 / 쓰기: 암호를 아는 사람만 (아래 함수들이 암호 확인)
+-- 맨 아래 '여기에-공유-암호' 를 관리자 암호로 바꾸고 실행할 것 (16자 이상, 영문 숫자 섞어서).
+-- 이 암호가 친구 초대 링크 안에 들어감. 친구는 암호를 칠 일 없음
+-- 읽기: 누구나 / 쓰기: 암호(또는 초대 링크)를 가진 사람만 (아래 함수들이 확인)
 
 create extension if not exists pgcrypto with schema extensions;
 
@@ -132,7 +133,7 @@ do $$ begin
   alter publication supabase_realtime add table public.places, public.ratings, public.kakao_links;
 exception when duplicate_object then null; end $$;
 
--- 공유 암호 정하기. 따옴표 안을 바꾸고 실행
+-- 관리자 암호 정하기. 따옴표 안을 바꾸고 실행. 바꾸면 예전 초대 링크는 전부 막힘
 insert into private.secret (id, pass_hash)
 values (1, extensions.crypt('여기에-공유-암호', extensions.gen_salt('bf')))
 on conflict (id) do update set pass_hash = excluded.pass_hash;
