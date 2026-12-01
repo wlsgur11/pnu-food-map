@@ -291,6 +291,69 @@ h1 {
 .rows em { font-style: normal; font-size: 11.5px; color: var(--mute); text-align: right; }
 .top { list-style: none; margin: 0 -12px; padding: 0; }
 
+/* 우리 기록: 번호 + 대표 메뉴 + 평점 + 한 줄 평 */
+.item.ours { grid-template-columns: 24px 1fr auto; align-items: start; }
+.rank {
+  grid-row: span 3; display: grid; place-items: center;
+  width: 24px; height: 24px; background: var(--c); color: #fff; font: 600 12px var(--mono);
+}
+.rank.hollow { background: none; color: var(--c); box-shadow: inset 0 0 0 2px var(--c); }
+.item.ours .nm { white-space: normal; line-height: 1.35; }
+.item .nm small { font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.item .sum {
+  grid-column: 2; font-size: 12px; color: var(--ink-2); line-height: 1.5;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.item.ours .side { grid-row: 1 / span 3; display: grid; justify-items: end; gap: 5px; }
+.item.ours .side .sqs i { width: 7px; height: 7px; }
+
+/* 정렬 */
+.countbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 20px 8px; }
+.countbar .count { padding: 0; }
+#sort { height: 28px; padding: 0 6px; border: 1px solid var(--line); border-radius: 0; background: var(--panel); font-size: 12px; font-weight: 700; cursor: pointer; }
+#sort:hover { border-color: var(--ink); }
+
+/* 길찾기 */
+.route { display: grid; gap: 8px; padding: 14px; border: 1px solid var(--line); }
+.route h3 { margin: 0; font-size: 12px; font-weight: 700; color: var(--mute); }
+.from { display: flex; flex-wrap: wrap; gap: 6px; }
+.from button {
+  height: 30px; padding: 0 10px; border: 1px solid var(--line); background: var(--panel);
+  font-size: 12.5px; font-weight: 700; transition: background .15s, border-color .15s, color .15s;
+}
+.from button:hover { border-color: var(--ink); }
+.from button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.route-out { margin: 0; min-height: 22px; display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; font-size: 13px; color: var(--mute); }
+.route-out b { font-size: 16px; font-weight: 800; color: var(--ink); animation: rise .4s var(--ease) both; }
+.route-out em { font: 500 12px var(--mono); font-style: normal; }
+.route-out.busy { animation: blink 1.4s ease-in-out infinite; }
+.route-kakao { justify-self: start; font-size: 12px; font-weight: 700; color: var(--ink-2); }
+.from-pin span { display: block; padding: 3px 7px; background: var(--ink); color: #fff; font-size: 11px; font-weight: 800; animation: fade .3s ease both; }
+.picking-from .maplibregl-canvas { cursor: crosshair; }
+
+/* 지도 모양 버튼 (지도 / 3D / 위성) */
+.modes { display: flex; flex-direction: column; margin-top: 8px !important; border: 1px solid var(--ink); background: var(--panel); }
+.modes button { width: 34px; height: 30px; padding: 0; border: 0; background: none; font: 700 11px var(--font); color: var(--ink); }
+.modes button + button { border-top: 1px solid var(--line); }
+.modes button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+
+/* 지도 호버 카드 */
+.tip {
+  position: fixed; left: 0; top: 0; z-index: 15; max-width: 260px;
+  display: grid; gap: 4px; padding: 10px 12px;
+  background: var(--panel); border: 1px solid var(--ink); box-shadow: 4px 4px 0 rgba(21, 23, 26, .08);
+  pointer-events: none; animation: fade .15s ease both;
+}
+.tip[hidden] { display: none; }
+.tip b { font-size: 14px; font-weight: 800; }
+.t-meta { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-2); }
+.t-meta i { width: 8px; height: 8px; flex: none; background: var(--c); }
+.t-score { display: flex; align-items: center; gap: 6px; }
+.t-score em { font: 600 13px var(--mono); font-style: normal; }
+.t-score small { font-size: 11px; color: var(--mute); }
+.t-note { font-size: 12px; line-height: 1.5; color: var(--ink-2); }
+.t-src { font-size: 11px; color: var(--mute); }
+
 /* 폼 */
 .form { padding: 18px 20px 24px; display: grid; gap: 16px; }
 .form label, .form fieldset { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
@@ -425,7 +488,7 @@ h1 {
   .me { top: 0; right: max(16px, env(safe-area-inset-right)); }
   .kpis { gap: 14px; margin-top: 10px !important; }
   .kpis dd { font-size: 15px; }
-  .filters, .count, .foot, .detail, .form { padding-left: 16px; padding-right: 16px; }
+  .filters, .countbar, .foot, .detail, .form { padding-left: 16px; padding-right: 16px; }
   /* 시트는 통째로 스크롤. 손잡이와 아래 버튼만 붙어 있음 */
   .panel { overflow-y: auto; overscroll-behavior: contain; }
   .view, .view > .pane, .scroll { flex: none; overflow: visible; }

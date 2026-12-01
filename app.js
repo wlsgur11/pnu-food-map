@@ -8,6 +8,8 @@
 const SUPABASE_URL = 'https://yxjznlqwkvsmmmuecpns.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_MHlSRAh9GN-5mJju-QmnYw_uTJ6H09u';
 const KAKAO_KEY = '708da03c33f8017e205e4429d2b50492';
+const VWORLD_KEY = ''; // 브이월드(국토교통부) 위성지도 키. 비어 있으면 위성 버튼 숨김
+const ROUTER = 'https://routing.openstreetmap.de/routed-foot/route/v1/driving'; // OSM 도보 길찾기 (키 없음)
 
 const CATS = [
   { k: '한식', c: '#d4492f' },
@@ -83,6 +85,10 @@ const S = {
   who: store.get('who'),
   invite: null, // 초대 링크로 들어왔을 때 키
   live: 'off',
+  sort: store.get('sort') || 'score',
+  mode: 'flat', // flat | 3d | sat
+  route: null, // { from, toKey, dist, min }
+  pickFrom: null, // '다른 가게에서' 고르는 중이면 목적지 key
 };
 const claimed = () => new Set(S.places.map(p => p.publicId).filter(Boolean));
 const find = key => (key?.startsWith('pub:') ? S.pubById.get(key.slice(4)) : S.places.find(p => p.id === key));
@@ -90,8 +96,10 @@ const match = p =>
   (!S.cats.size || S.cats.has(p.cat)) &&
   (!S.q || `${p.name} ${p.menu || ''} ${p.sub || ''}`.toLowerCase().includes(S.q.toLowerCase()));
 const byRank = (a, b) =>
-  (a.status === 'want') - (b.status === 'want') || (avg(b) ?? 0) - (avg(a) ?? 0) || (b.updatedAt || '').localeCompare(a.updatedAt || '');
+  (a.status === 'want') - (b.status === 'want') || (avg(b) ?? 0) - (avg(a) ?? 0) || (a.createdAt || '').localeCompare(b.createdAt || ''); // 평점 같으면 넣은 순서
 const canWrite = () => !!(db && S.pass && S.who);
+const nRev = p => Object.keys(p.ratings || {}).length;
+const SORTS = [['score', '평점순'], ['reviews', '리뷰 많은 순'], ['near', '가까운 순'], ['recent', '최근 추가순'], ['name', '이름순']];
 
 /* ---------- DB (Supabase) ---------- */
 const db = SUPABASE_URL && window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
@@ -110,7 +118,7 @@ async function load() {
   const list = p.data.map(x => ({
     id: x.id, name: x.name, cat: x.cat, status: x.status, lat: x.lat, lng: x.lng,
     addr: x.addr, menu: x.menu, price: x.price, party: x.party, tags: x.tags || [],
-    publicId: x.public_id, addedBy: x.added_by, updatedBy: x.updated_by, updatedAt: x.updated_at,
+    publicId: x.public_id, addedBy: x.added_by, updatedBy: x.updated_by, updatedAt: x.updated_at, createdAt: x.created_at,
     ratings: rs[x.id] || {},
   }));
   for (const x of l.data) S.links.set(x.ref, x.kakao_id);
@@ -195,6 +203,93 @@ async function kakaoIdFor(p) {
   return hit.id;
 }
 
+/* ---------- 길찾기 (도보) ---------- */
+const EMPTY = { type: 'FeatureCollection', features: [] };
+const INK = '#15171a';
+let fromPin = null;
+let routeAnim = 0;
+
+const kakaoRoute = (p, from) => (from
+  ? `https://map.kakao.com/link/from/${encodeURIComponent(from.name)},${from.lat},${from.lng}/to/${encodeURIComponent(p.name)},${p.lat},${p.lng}`
+  : `https://map.kakao.com/link/to/${encodeURIComponent(p.name)},${p.lat},${p.lng}`);
+
+function routeText() {
+  const r = S.route;
+  if (S.pickFrom) return '지도에서 출발할 가게 누르기';
+  if (!r || r.toKey !== S.sel) return '출발점 고르면 걸어서 몇 분인지 길로 보여줌';
+  if (r.busy) return `${esc(r.from.name)}에서 길 찾는 중`;
+  return `<b>${esc(r.from.name)}에서 도보 ${r.min}분</b><em>${fmt(Math.round(r.dist))}m</em>`;
+}
+function paintRoute() {
+  const out = $('#route-out');
+  if (!out) return;
+  out.innerHTML = routeText();
+  out.classList.toggle('busy', !!(S.pickFrom || S.route?.busy));
+  const p = find(S.sel);
+  const a = $('.route-kakao');
+  if (p && a) a.href = kakaoRoute(p, S.route?.toKey === S.sel && !S.route.busy ? S.route.from : null);
+  view.querySelectorAll('[data-from]').forEach(b => b.setAttribute('aria-pressed', String(
+    (b.dataset.from === 'pick' && !!S.pickFrom) || (S.route?.toKey === S.sel && S.route.from.name === (b.dataset.from === 'me' ? '내 위치' : b.dataset.from)))));
+}
+function routeHTML(p) {
+  return `<section class="route">
+    <h3>여기까지 걸어서</h3>
+    <div class="from">${STATIONS.map(s => `<button type="button" data-from="${s.name}">${s.name}</button>`).join('')}<button type="button" data-from="me">내 위치</button><button type="button" data-from="pick">다른 가게</button></div>
+    <p class="route-out" id="route-out">${routeText()}</p>
+    <a class="route-kakao" href="${kakaoRoute(p, null)}" target="_blank" rel="noopener">카카오맵 길찾기 (버스, 지하철 포함)</a>
+  </section>`;
+}
+
+async function findRoute(from, toKey) {
+  const to = find(toKey);
+  if (!to) return;
+  const job = { from, toKey, busy: true };
+  S.route = job;
+  paintRoute();
+  try {
+    const r = await fetch(`${ROUTER}/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson`).then(x => x.json());
+    if (r.code !== 'Ok' || !r.routes?.length) throw new Error('no route');
+    if (S.route !== job) return; // 그사이 다른 출발점을 고름
+    const best = r.routes[0];
+    Object.assign(job, { busy: false, dist: best.distance, min: Math.max(1, Math.round(best.duration / 60)) });
+    map.getSource('route').setData(best.geometry);
+    drawIn();
+    fromPin ??= new maplibregl.Marker({ element: Object.assign(document.createElement('div'), { className: 'from-pin', innerHTML: '<span>출발</span>' }), anchor: 'bottom' });
+    fromPin.setLngLat([from.lng, from.lat]).addTo(map);
+    const b = new maplibregl.LngLatBounds();
+    best.geometry.coordinates.forEach(c => b.extend(c));
+    const p = pad();
+    map.fitBounds(b, { padding: { top: p.top + 40, left: p.left + 20, right: p.right + 20, bottom: p.bottom + 20 }, maxZoom: 17.5, duration: REDUCE ? 0 : 900 });
+  } catch {
+    if (S.route === job) S.route = null;
+    toast('길을 못 찾음. 잠시 뒤 다시', true);
+  }
+  paintRoute();
+}
+
+// 출발점에서 가게까지 선이 그려지듯 나타남
+function drawIn() {
+  cancelAnimationFrame(routeAnim);
+  const t0 = performance.now();
+  const D = REDUCE ? 1 : 1000;
+  const step = now => {
+    const t = Math.min(1, (now - t0) / D);
+    const e = 1 - Math.pow(1 - t, 3);
+    map.setPaintProperty('route-line', 'line-gradient', ['step', ['line-progress'], INK, Math.max(e, 1e-6), 'rgba(21,23,26,0)']);
+    if (t < 1) routeAnim = requestAnimationFrame(step);
+  };
+  routeAnim = requestAnimationFrame(step);
+}
+
+function clearRoute() {
+  S.route = null;
+  S.pickFrom = null;
+  document.body.classList.remove('picking-from');
+  cancelAnimationFrame(routeAnim);
+  map.getSource('route')?.setData(EMPTY);
+  fromPin?.remove();
+}
+
 /* ---------- 지도 ---------- */
 const map = new maplibregl.Map({
   container: 'map',
@@ -217,6 +312,31 @@ map.on('error', e => console.warn(e.error?.message || e));
 const panel = $('#panel');
 const narrow = () => innerWidth <= 720;
 const pad = () => (narrow() ? { top: 40, left: 20, right: 20, bottom: panel.offsetHeight + 16 } : { top: 40, left: panel.offsetWidth + 48, right: 40, bottom: 40 });
+function visibleBox() { // 패널에 가린 부분 빼고 실제로 보이는 영역
+  const p = pad();
+  const { clientWidth: w, clientHeight: h } = map.getCanvas();
+  const b = new maplibregl.LngLatBounds(map.unproject([p.left, h - p.bottom]), map.unproject([w - p.right, p.top]));
+  return { b, c: b.getCenter() };
+}
+
+/* 지도 모양: 기본 / 3D / 위성 */
+const modeCtl = document.createElement('div');
+modeCtl.className = 'maplibregl-ctrl modes';
+modeCtl.innerHTML = [['flat', '지도'], ['3d', '3D'], ...(VWORLD_KEY ? [['sat', '위성']] : [])]
+  .map(([m, t]) => `<button type="button" data-mode="${m}" aria-pressed="${m === 'flat'}">${t}</button>`).join('');
+map.addControl({ onAdd: () => modeCtl, onRemove: () => modeCtl.remove() }, 'top-right');
+modeCtl.addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (b) setMode(b.dataset.mode); });
+function setMode(m) {
+  if (!map.getLayer('building-3d')) return;
+  S.mode = m;
+  const three = m === '3d';
+  map.setLayoutProperty('building-3d', 'visibility', three ? 'visible' : 'none');
+  map.setLayoutProperty('building', 'visibility', three ? 'none' : 'visible');
+  if (map.getLayer('sat')) map.setLayoutProperty('sat', 'visibility', m === 'sat' ? 'visible' : 'none');
+  three ? map.dragRotate.enable() : map.dragRotate.disable();
+  map.easeTo({ pitch: three ? 58 : 0, bearing: three ? -20 : 0, zoom: three ? Math.max(map.getZoom(), 16.3) : map.getZoom(), padding: pad(), duration: REDUCE ? 0 : 1400 });
+  modeCtl.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
+}
 
 map.on('style.load', () => {
   const ko = ['get', 'name']; // 국내 OSM 기본 이름이 한글. name:ko 는 한자로 들어간 곳이 있음
@@ -225,25 +345,61 @@ map.on('style.load', () => {
     if (/shield|airport|country|state/.test(l.id)) map.setLayoutProperty(l.id, 'visibility', 'none');
     else map.setLayoutProperty(l.id, 'text-field', ko);
   }
-  const paint = {
-    background: ['background-color', '#f1f2ee'],
-    landuse_residential: ['fill-color', '#eeefeb'],
-    park: ['fill-color', '#e1e9dd'],
-    landcover_wood: ['fill-color', '#dfe7db'],
-    water: ['fill-color', '#cddce3'],
-    building: ['fill-color', '#e5e6e1'],
-  };
-  for (const [id, [k, v]] of Object.entries(paint)) if (map.getLayer(id)) map.setPaintProperty(id, k, v);
-  const firstLabel = map.getStyle().layers.find(l => l.type === 'symbol')?.id;
+  // 바탕: 차분한 종이색, 길은 흰색, 물은 푸른 회색, 녹지는 옅은 초록
+  const paint = [
+    ['background', 'background-color', '#f0f0eb'],
+    ['landuse_residential', 'fill-color', '#ecece6'],
+    ['park', 'fill-color', '#dde7d4'],
+    ['landcover_wood', 'fill-color', '#d9e4d0'],
+    ['water', 'fill-color', '#c3d6e2'],
+    ['waterway', 'line-color', '#b4cad8'],
+    ['building', 'fill-color', '#e2e1da'],
+    ['building', 'fill-outline-color', '#d2d1c9'],
+    ['highway_minor', 'line-color', '#ffffff'],
+    ['highway_major_casing', 'line-color', '#d8d8d0'],
+    ['highway_major_inner', 'line-color', '#ffffff'],
+    ['highway_path', 'line-color', '#e6e5de'],
+    ['highway-name-minor', 'text-color', '#8a8e94'],
+    ['highway-name-major', 'text-color', '#6f747b'],
+  ];
+  for (const [id, k, v] of paint) if (map.getLayer(id)) map.setPaintProperty(id, k, v);
+  const layers = map.getStyle().layers;
+  const firstLabel = layers.find(l => l.type === 'symbol')?.id;
+  const firstRoad = layers.find(l => l['source-layer'] === 'transportation')?.id;
   map.addLayer({
     id: 'campus', type: 'fill', source: 'openmaptiles', 'source-layer': 'landuse',
     filter: ['in', ['get', 'class'], ['literal', ['university', 'college']]],
-    paint: { 'fill-color': '#e6eaf0' },
+    paint: { 'fill-color': '#e3e8ef' },
   }, 'building');
+  if (VWORLD_KEY) {
+    map.addSource('sat', {
+      type: 'raster', tileSize: 256, maxzoom: 19,
+      tiles: [`https://api.vworld.kr/req/wmts/1.0.0/${VWORLD_KEY}/Satellite/{z}/{y}/{x}.jpeg`],
+      attribution: '위성사진 © 브이월드(국토교통부)',
+    });
+    map.addLayer({ id: 'sat', type: 'raster', source: 'sat', layout: { visibility: 'none' }, paint: { 'raster-fade-duration': 300 } }, firstRoad);
+  }
+  // 3D 건물: 높이만큼 세움. 줌인할 때 땅에서 솟아오르게 높이도 줌에 맞춰 키움
+  map.addLayer({
+    id: 'building-3d', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', minzoom: 14,
+    layout: { visibility: 'none' },
+    paint: {
+      'fill-extrusion-color': ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 6], 0, '#ebeae4', 25, '#e0e1e4', 70, '#cdd2dc'],
+      'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 14, 0, 15.6, ['coalesce', ['get', 'render_height'], 6]],
+      'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
+      'fill-extrusion-opacity': .92,
+    },
+  }, firstLabel);
+  map.setLight({ anchor: 'viewport', color: '#ffffff', intensity: .38, position: [1.4, 210, 35] });
+  map.addLayer({
+    id: 'line1-casing', type: 'line', source: 'openmaptiles', 'source-layer': 'transportation',
+    filter: ['==', ['get', 'subclass'], 'subway'],
+    paint: { 'line-color': '#ffffff', 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 4, 18, 10] },
+  }, firstLabel);
   map.addLayer({
     id: 'line1', type: 'line', source: 'openmaptiles', 'source-layer': 'transportation',
     filter: ['==', ['get', 'subclass'], 'subway'],
-    paint: { 'line-color': '#f06a00', 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 2, 18, 6], 'line-opacity': .85 },
+    paint: { 'line-color': '#f06a00', 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 2, 18, 6] },
   }, firstLabel);
   map.addLayer({
     id: 'campus-name', type: 'symbol', source: 'openmaptiles', 'source-layer': 'poi',
@@ -286,9 +442,23 @@ function setupLayers() {
     layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': 11, 'text-anchor': 'top', 'text-offset': [0, .8], 'text-optional': true },
     paint: { 'text-color': '#5b6068', 'text-halo-color': '#fff', 'text-halo-width': 1.2 },
   });
+  map.addSource('route', { type: 'geojson', data: EMPTY, lineMetrics: true });
+  map.addLayer({
+    id: 'route-casing', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' },
+    paint: { 'line-color': '#ffffff', 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 6, 18, 12] },
+  }, 'pub-dot');
+  map.addLayer({
+    id: 'route-line', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' },
+    paint: { 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 3, 18, 6], 'line-gradient': ['step', ['line-progress'], INK, 1e-6, 'rgba(21,23,26,0)'] },
+  }, 'pub-dot');
+
   map.on('click', 'pub-dot', e => select('pub:' + e.features[0].properties.id));
-  map.on('mouseenter', 'pub-dot', () => (map.getCanvas().style.cursor = 'pointer'));
-  map.on('mouseleave', 'pub-dot', () => (map.getCanvas().style.cursor = ''));
+  map.on('mousemove', 'pub-dot', e => {
+    map.getCanvas().style.cursor = 'pointer';
+    showTip(S.pubById.get(e.features[0].properties.id), e.point.x, e.point.y);
+  });
+  map.on('mouseleave', 'pub-dot', () => { map.getCanvas().style.cursor = ''; hideTip(); });
+  map.on('movestart', hideTip);
 
   for (const s of STATIONS) {
     const el = document.createElement('div');
@@ -325,7 +495,9 @@ function syncPins() {
       el.dataset.id = p.id;
       el.innerHTML = '<button class="pin" type="button"><span></span></button>';
       el.firstElementChild.style.animationDelay = booted ? '0ms' : `${600 + i * 55}ms`;
-      el.addEventListener('click', ev => { ev.stopPropagation(); select(el.dataset.id); });
+      el.addEventListener('click', ev => { ev.stopPropagation(); hideTip(); select(el.dataset.id); });
+      el.addEventListener('mouseenter', () => { const r = el.getBoundingClientRect(); showTip(find(el.dataset.id), r.right - 6, r.top - 4); });
+      el.addEventListener('mouseleave', hideTip);
       m = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([p.lng, p.lat]).addTo(map);
       pins.set(p.id, m);
     }
@@ -344,6 +516,31 @@ function syncPins() {
   freshIds.clear();
   for (const [id, m] of pins) if (!seen.has(id)) { m.remove(); pins.delete(id); }
 }
+
+/* 지도 호버 카드: 이름, 분류, 대표 메뉴, 우리 평점, 한 줄 평 (마우스 있는 화면만) */
+const tip = $('#tip');
+const notesOf = p => Object.entries(p.ratings || {}).filter(([, r]) => r.note).map(([w, r]) => `${w}: ${r.note}`).join(' / ');
+function showTip(p, x, y) {
+  if (!p || matchMedia('(hover: none)').matches) return;
+  if (tip.dataset.k !== keyOf(p) || tip.hidden) {
+    const a = p.pub ? null : avg(p);
+    const menu = p.pub ? p.extra?.metro?.menu || p.sub : p.menu;
+    const notes = p.pub ? '' : notesOf(p);
+    tip.dataset.k = keyOf(p);
+    tip.innerHTML = `<b>${esc(p.name)}</b>
+      <span class="t-meta"><i style="--c:${COLOR[p.cat] || '#999'}"></i>${esc(p.cat)}${menu ? ` | ${esc(menu)}` : ''}</span>
+      ${a ? `<span class="t-score">${squares(Math.round(a))}<em>${a.toFixed(1)}</em><small>리뷰 ${Object.keys(p.ratings).length}</small></span>` : !p.pub && p.status === 'want' ? '<span class="t-meta">가볼 곳</span>' : ''}
+      ${notes ? `<span class="t-note">${esc(notes)}</span>` : ''}
+      ${p.pub ? `<span class="t-src">${p.extra?.hygiene ? '위생등급 지정 | ' : ''}눌러서 카카오 별점 보기</span>` : ''}`;
+    tip.hidden = false;
+  }
+  const w = tip.offsetWidth;
+  const h = tip.offsetHeight;
+  const left = x + 16 + w > innerWidth - 8 ? x - w - 16 : x + 16;
+  const top = Math.max(8, Math.min(y + 12, innerHeight - h - 8));
+  tip.style.transform = `translate(${left}px, ${top}px)`;
+}
+function hideTip() { tip.hidden = true; }
 
 // 공공데이터 선택/호버 표시용 네모. 움직임은 안쪽 <i> 에만 (바깥 transform 은 MapLibre 가 씀)
 const ring = (() => {
@@ -388,7 +585,7 @@ function setDraftPos(lng, lat) {
 map.on('click', e => {
   if (S.view === 'form') setDraftPos(e.lngLat.lng, e.lngLat.lat);
 });
-map.on('moveend', () => { if (S.view === 'list' && S.tab === 'all') renderList(); });
+map.on('moveend', () => { if (S.view === 'list' && (S.tab === 'all' || S.sort === 'near')) renderList(); });
 
 /* ---------- 화면 ---------- */
 const view = $('#view');
@@ -417,7 +614,7 @@ function refresh() {
 function go(v) {
   S.view = v;
   if (v !== 'form') { dropDraftPin(); S.draft = null; }
-  if (v === 'list' || v === 'form') { S.sel = null; showRing(null); }
+  if (v === 'list' || v === 'form') { S.sel = null; showRing(null); clearRoute(); }
   ({ list: renderListShell, detail: renderDetail, form: renderForm, settings: renderSettings })[v]();
   setLive();
   if (booted) syncPins();
@@ -454,7 +651,10 @@ function renderListShell() {
       </div>
       <label class="search"><input id="q" type="search" placeholder="가게, 메뉴 검색" value="${esc(S.q)}" autocomplete="off" aria-label="검색"></label>
     </div>
-    <p class="count" id="count"></p>
+    <div class="countbar">
+      <p class="count" id="count"></p>
+      <select id="sort" aria-label="우리 기록 정렬">${SORTS.map(([k, t]) => `<option value="${k}"${S.sort === k ? ' selected' : ''}>${t}</option>`).join('')}</select>
+    </div>
     <div class="scroll"><ol class="list" id="list"></ol></div>
     ${foot}
   </div>`;
@@ -464,15 +664,18 @@ function renderListShell() {
 function renderList() {
   const list = $('#list');
   if (!list) return;
-  const ours = S.places.filter(match).sort(byRank);
+  const { b, c } = visibleBox();
+  const cmp = {
+    score: byRank,
+    reviews: (x, y) => nRev(y) - nRev(x) || byRank(x, y),
+    near: (x, y) => meters(c.lat, c.lng, x.lat, x.lng) - meters(c.lat, c.lng, y.lat, y.lng),
+    recent: (x, y) => (y.createdAt || '').localeCompare(x.createdAt || ''),
+    name: (x, y) => x.name.localeCompare(y.name, 'ko'),
+  }[S.sort] || byRank;
+  const ours = S.places.filter(match).sort(cmp);
   let items = ours;
   let label = `${ours.length}곳`;
   if (S.tab === 'all') {
-    // 패널에 가린 부분 빼고 실제로 보이는 영역 기준
-    const p = pad();
-    const { clientWidth: w, clientHeight: h } = map.getCanvas();
-    const b = new maplibregl.LngLatBounds(map.unproject([p.left, h - p.bottom]), map.unproject([w - p.right, p.top]));
-    const c = b.getCenter();
     const taken = claimed();
     const near = S.pub
       .filter(x => !taken.has(x.id) && match(x) && b.contains([x.lng, x.lat]))
@@ -480,24 +683,36 @@ function renderList() {
       .sort((x, y) => x[0] - y[0])
       .map(x => x[1]);
     items = [...ours, ...near.slice(0, 80)];
-    label = `지도 화면 안 ${fmt(near.length)}곳${near.length > 80 ? ' | 가까운 80곳' : ''}`;
+    label = `우리 ${ours.length} + 화면 안 ${fmt(near.length)}곳${near.length > 80 ? ' (가까운 80)' : ''}`;
   }
-  $('#count').innerHTML = `<span>${label}</span><span>${S.tab === 'all' ? `공공데이터 ${esc(S.asOf)}` : '평점순'}</span>`;
+  $('#count').textContent = label;
   if (!items.length) {
     list.innerHTML = S.tab === 'ours' && !S.places.length
       ? `<li class="empty" style="--i:0"><b>아직 기록 없음</b><span>지도 위 점 누르고 "우리 지도에 추가"</span><span>또는 아래 + 맛집 추가</span></li>`
       : `<li class="empty" style="--i:0"><b>조건에 맞는 곳 없음</b><span>분류나 검색어 바꾸기</span></li>`;
     return;
   }
+  // 우리 기록은 "1. 두끼 (떡볶이 + 볶음밥, 순대)" 처럼 번호 + 대표 메뉴 + 평점 + 한 줄 평
   list.innerHTML = items.map((p, i) => {
-    const a = p.pub ? null : avg(p);
-    const side = p.pub ? (p.extra?.metro ? '<small class="flag">역 추천</small>' : p.extra?.hygiene ? '<small class="flag">위생</small>' : '')
-      : a ? `<b>${a.toFixed(1)}</b>` : p.status === 'want' ? '<small>가볼 곳</small>' : '';
-    return `<li style="--i:${i}"><button type="button" class="item${S.sel === keyOf(p) ? ' on' : ''}" data-id="${esc(keyOf(p))}">
-      <i class="sq${p.status === 'want' ? ' hollow' : ''}" style="--c:${COLOR[p.cat] || '#999'}"></i>
-      <span class="nm">${esc(p.name)}${!p.pub && S.tab === 'all' ? '<span class="ours">우리</span>' : ''}</span>
-      <span class="meta">${esc(p.pub ? p.sub : p.menu || p.cat)} | ${esc(walk(p))}</span>
-      <span class="side">${side}</span>
+    const on = S.sel === keyOf(p) ? ' on' : '';
+    if (p.pub) {
+      const flag = p.extra?.metro ? '<small class="flag">역 추천</small>' : p.extra?.hygiene ? '<small class="flag">위생</small>' : '';
+      return `<li style="--i:${i}"><button type="button" class="item${on}" data-id="${esc(keyOf(p))}">
+        <i class="sq" style="--c:${COLOR[p.cat] || '#999'}"></i>
+        <span class="nm">${esc(p.name)}</span>
+        <span class="meta">${esc(p.sub)} | ${esc(walk(p))}</span>
+        <span class="side">${flag}</span>
+      </button></li>`;
+    }
+    const a = avg(p);
+    const n = nRev(p);
+    const notes = notesOf(p);
+    return `<li style="--i:${i}"><button type="button" class="item ours${on}" data-id="${esc(p.id)}">
+      <span class="rank${p.status === 'want' ? ' hollow' : ''}" style="--c:${COLOR[p.cat] || '#999'}">${i + 1}</span>
+      <span class="nm">${esc(p.name)}${p.menu ? ` <small>(${esc(p.menu)})</small>` : ''}</span>
+      <span class="meta">${esc(p.cat)} | ${esc(walk(p))}${n ? ` | 리뷰 ${n}` : ''}${p.status === 'want' ? ' | 가볼 곳' : ''}</span>
+      ${notes ? `<span class="sum">${esc(notes)}</span>` : ''}
+      <span class="side">${a ? `<b>${a.toFixed(1)}</b>${squares(Math.round(a))}` : '<small>평점 없음</small>'}</span>
     </button></li>`;
   }).join('');
 }
@@ -549,6 +764,7 @@ function badges(p) {
 function infoPub(p) {
   return `<div class="detail">
     ${p.extra?.metro?.tel ? `<dl class="facts two"><div><dt>대표 메뉴</dt><dd>${esc(p.extra.metro.menu)}</dd></div><div><dt>전화 (2022)</dt><dd>${esc(p.extra.metro.tel)}</dd></div></dl>` : ''}
+    ${routeHTML(p)}
     <div class="acts"><button type="button" class="btn primary wide" data-act="adopt">+ 우리 지도에 추가</button></div>
     <nav class="links"><a href="${kakaoSearch(p)}" target="_blank" rel="noopener">카카오맵 새 창</a><a href="${naver(p)}" target="_blank" rel="noopener">네이버지도</a></nav>
     <p class="note">소상공인시장진흥공단 상가(상권)정보 ${esc(S.asOf)} 기준<br>그사이 문 닫았거나 이름 바뀌었을 수 있음</p>
@@ -572,6 +788,7 @@ function infoOurs(p) {
         ${r.note ? `<p>${esc(r.note)}</p>` : ''}
       </div>`).join('') : '<p class="none">아직 평점 없음</p>'}
     </section>
+    ${routeHTML(p)}
     <div class="acts">
       <button type="button" class="btn" data-act="edit">${p.ratings?.[S.who] ? '수정' : '수정, 내 평점'}</button>
       <button type="button" class="btn danger" data-act="del">삭제</button>
@@ -736,7 +953,15 @@ async function connect(e) {
 function select(key) {
   const p = find(key);
   if (!p || S.view === 'form') return; // 입력 중엔 지도 클릭이 위치 찍기
-  if (S.sel !== key) S.sub = 'info';
+  if (S.pickFrom && key !== S.pickFrom) { // '다른 가게'에서 출발: 누른 곳을 출발점으로
+    const to = S.pickFrom;
+    S.pickFrom = null;
+    document.body.classList.remove('picking-from');
+    if (narrow()) sheet('mid');
+    findRoute({ name: p.name, lng: p.lng, lat: p.lat }, to);
+    return;
+  }
+  if (S.sel !== key) { S.sub = 'info'; clearRoute(); }
   S.sel = key;
   S.view = 'detail';
   renderDetail();
@@ -755,8 +980,35 @@ function startDraft(base) {
 
 /* 이벤트: 패널 안 클릭은 전부 여기서 */
 view.addEventListener('click', async e => {
-  const t = e.target.closest('[data-tab],[data-sub],[data-cat],[data-id],[data-act]');
+  const t = e.target.closest('[data-tab],[data-sub],[data-cat],[data-id],[data-act],[data-from]');
   if (!t) return;
+  if (t.dataset.from) {
+    const to = S.sel;
+    const f = t.dataset.from;
+    if (f === 'pick') {
+      S.route = null;
+      S.pickFrom = S.pickFrom ? null : to;
+      document.body.classList.toggle('picking-from', !!S.pickFrom);
+      if (S.pickFrom) { toast('지도에서 출발할 가게 누르기'); if (narrow()) sheet('min'); }
+      paintRoute();
+      return;
+    }
+    S.pickFrom = null;
+    document.body.classList.remove('picking-from');
+    if (f === 'me') {
+      if (!navigator.geolocation) { toast('이 브라우저는 위치를 못 씀', true); return; }
+      S.route = { from: { name: '내 위치' }, toKey: to, busy: true };
+      paintRoute();
+      navigator.geolocation.getCurrentPosition(
+        pos => findRoute({ name: '내 위치', lng: pos.coords.longitude, lat: pos.coords.latitude }, to),
+        () => { S.route = null; paintRoute(); toast('위치 권한을 허용해야 함', true); },
+        { enableHighAccuracy: true, timeout: 10000 });
+      return;
+    }
+    const s = STATIONS.find(x => x.name === f);
+    findRoute({ name: s.name, lng: s.lng, lat: s.lat }, to);
+    return;
+  }
   if (t.dataset.tab) { S.tab = t.dataset.tab; renderListShell(); syncDots(); return; }
   if (t.dataset.sub) {
     S.sub = t.dataset.sub;
@@ -812,6 +1064,12 @@ view.addEventListener('click', async e => {
       break;
     }
   }
+});
+view.addEventListener('change', e => {
+  if (e.target.id !== 'sort') return;
+  S.sort = e.target.value;
+  store.set('sort', S.sort);
+  renderList();
 });
 view.addEventListener('input', e => {
   if (e.target.id !== 'q') return;
