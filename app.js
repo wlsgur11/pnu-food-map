@@ -1040,7 +1040,7 @@ function renderCourse(fit = true) {
   if (fit && items.length) {
     const b = new maplibregl.LngLatBounds();
     items.forEach(p => b.extend([p.lng, p.lat]));
-    map.fitBounds(b, { padding: pad(), maxZoom: 17, duration: REDUCE ? 0 : 900 });
+    later(() => map.fitBounds(b, { padding: pad(), maxZoom: 17, duration: REDUCE ? 0 : 800 }));
   }
 }
 
@@ -1282,7 +1282,7 @@ function infoOurs(p) {
 function renderDetail() {
   const p = find(S.sel);
   const wide = !narrow(); // 넓은 화면은 카카오맵을 오른쪽 별도 패널로, 폰은 탭으로
-  if (wide) { S.sub = 'info'; openKakao(p); }
+  if (wide) { S.sub = 'info'; const k0 = keyOf(p); later(() => { if (S.view === 'detail' && S.sel === k0) openKakao(p); }); }
   const k = S.sub === 'kakao';
   view.innerHTML = `<div class="pane">
     <div class="topbar"><button type="button" class="back" data-act="back"><span aria-hidden="true"></span>${S.course ? '코스' : '목록'}</button><span>${p.pub ? '공공데이터' : p.status === 'want' ? '가볼 곳' : '가봄'}</span></div>
@@ -1303,20 +1303,26 @@ function renderDetail() {
   else fillPhoto(p);
 }
 
-async function fillPhoto(p) {
-  const ph = await photoFor(p);
-  const fig = $('#dphoto');
-  if (!fig || S.sel !== keyOf(p)) return;
-  if (ph) {
-    const c = ph.credit;
-    fig.innerHTML = `<img src="${esc(ph.src)}" alt="${esc(p.name)} ${ph.ours ? '사진' : '메뉴 예시 사진'}"><figcaption>${ph.ours
+function drawPhoto(fig, p, ph) {
+  const c = ph.credit;
+  fig.innerHTML = `<img src="${esc(ph.src)}" alt="${esc(p.name)} ${ph.ours ? '사진' : '메뉴 예시 사진'}"><figcaption>${ph.ours
       ? `우리 사진${ph.by ? ` | ${esc(ph.by)}` : ''}`
       : `메뉴 예시 (이 가게 사진 아님) | 사진 <a href="${esc(c.src)}" target="_blank" rel="noopener">${esc(c.by)}</a>, <a href="${esc(c.licenseUrl)}" target="_blank" rel="noopener">${esc(c.license)}</a>`}</figcaption>`;
-    fig.hidden = false;
+  fig.hidden = false;
+}
+async function fillPhoto(p) {
+  const fig = $('#dphoto');
+  if (!fig) return;
+  const ex = !p.photo && menuPhoto(p);
+  if (ex) drawPhoto(fig, p, ex); // 바로 그려서 전환 새 화면에 같이 찍힘
+  else {
+    const mine = await ourPhoto(p);
+    if (!mine || S.sel !== keyOf(p) || !fig.isConnected) return;
+    drawPhoto(fig, p, { src: mine, ours: true, by: p.photoBy });
+    return;
   }
-  if (ph?.ours) return;
   const r = await refPhoto(p); // 이 가게 진짜 사진일 수도 있는 카카오 검색 썸네일 (저장 안 함)
-  if (!r || S.sel !== keyOf(p) || !$('#dphoto')) return;
+  if (!r || S.sel !== keyOf(p) || !fig.isConnected) return;
   fig.insertAdjacentHTML('beforeend', `<p class="refrow"><img src="${esc(r.thumb)}" alt=""><span>이 가게 참고 사진 (카카오 이미지 검색, 엉뚱할 수 있음)<br><a href="${esc(r.doc)}" target="_blank" rel="noopener">${esc(r.site || '출처')}</a></span></p>`);
   fig.hidden = false;
 }
@@ -1457,18 +1463,30 @@ async function connect(e) {
    앞으로 = 오른쪽에서 들어옴, 뒤로 = 왼쪽에서, 같은 화면끼리 = 살짝 바뀜. 누른 줄의 이름은 상세 제목으로 이어짐.
    패널 범위 전환을 못 하는 브라우저는 그냥 바로 바뀜 (예전처럼 CSS 로 살짝 나타남) */
 const VT = 'startViewTransition' in Element.prototype && !REDUCE;
+if (VT) document.documentElement.classList.add('vt');
+// 전환 중에 부른 무거운 일은 전환이 끝난 뒤에 (지도 비행, 카카오 패널). 동시에 돌면 패널이 끊겨 보임
+let afterNav = null;
+const later = fn => (afterNav ? afterNav.push(fn) : fn());
+// 새 화면의 사진이 그려질 때까지 잠깐 기다렸다가 찍음 (끝나고 사진이 툭 나타나지 않게). 최대 .2초
+const imgReady = () => {
+  const img = $('#dphoto img');
+  return img && Promise.race([img.decode().catch(() => {}), new Promise(r => setTimeout(r, 200))]);
+};
 function nav(update, { from, to, dir = 'forward' } = {}) {
   const settle = target => { if (dir !== 'fade') (target?.closest('button') || target)?.focus({ preventScroll: true }); };
   if (!VT) { update(); settle(to?.()); return; }
   if (from) from.style.viewTransitionName = 'hero';
   panel.dataset.vt = '';
   let target = null;
+  const queue = [];
   const t = panel.startViewTransition({
     update: () => {
       if (from) from.style.viewTransitionName = '';
-      update();
+      afterNav = queue;
+      try { update(); } finally { afterNav = null; }
       target = to?.() || null;
       if (target) target.style.viewTransitionName = 'hero';
+      return imgReady();
     },
     types: [dir],
   });
@@ -1477,6 +1495,7 @@ function nav(update, { from, to, dir = 'forward' } = {}) {
     delete panel.dataset.vt;
     if (target) target.style.viewTransitionName = '';
     settle(target);
+    queue.forEach(fn => fn());
   });
 }
 
@@ -1495,7 +1514,7 @@ function selectNow(key) {
   paintFloor();
   syncPins();
   if (narrow() && panel.dataset.sheet === 'min') sheet('mid');
-  map.flyTo({ center: [p.lng, p.lat], zoom: Math.max(map.getZoom(), 17), padding: pad(), duration: REDUCE ? 0 : 900, essential: true });
+  later(() => map.flyTo({ center: [p.lng, p.lat], zoom: Math.max(map.getZoom(), 17), padding: pad(), duration: REDUCE ? 0 : 800, essential: true }));
 }
 
 function startDraft(base) {

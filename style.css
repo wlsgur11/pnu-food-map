@@ -67,7 +67,7 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 * { scrollbar-width: thin; scrollbar-color: rgba(60, 60, 67, .28) transparent; }
 
 /* 유리판 공통 */
-.panel, .kpanel, .msearch input, .msearch ul, .tip, .modes, .maplibregl-ctrl-group, .toast, .stn, .cpin-name, .burst p {
+.panel, .kpanel, .msearch input, .msearch ul, .tip, .modes, .maplibregl-ctrl-group, .toast, .burst p {
   -webkit-backdrop-filter: var(--blur);
   backdrop-filter: var(--blur);
 }
@@ -489,7 +489,7 @@ h1 {
 .cpin.done { background: var(--l1); color: #fff; border-color: #fff; box-shadow: 0 0 0 2px var(--danger), var(--lift-sm); }
 .cpin-wrap:hover .cpin { transform: translateY(-3px) scale(1.15); }
 .cpin-name {
-  display: grid; padding: 4px 10px; border-radius: 999px; background: rgba(255, 255, 255, .78);
+  display: grid; padding: 4px 10px; border-radius: 999px; background: rgba(255, 255, 255, .94);
   font-size: 12px; font-weight: 700; line-height: 1.25; white-space: nowrap; color: var(--ink);
   box-shadow: var(--edge), var(--lift-sm); animation: fade .5s ease both; pointer-events: none;
 }
@@ -698,7 +698,7 @@ body:has(.kpanel.folded:not([hidden])) .msearch { left: calc(max(16px, env(safe-
 /* 역, 교육원 표시: 유리 캡슐 */
 .stn {
   display: flex; align-items: center; gap: 6px;
-  padding: 3px 11px 3px 3px; border-radius: 999px; background: rgba(255, 255, 255, .78);
+  padding: 3px 11px 3px 3px; border-radius: 999px; background: rgba(255, 255, 255, .94);
   font-size: 12.5px; font-weight: 700; white-space: nowrap;
   box-shadow: var(--edge), var(--lift-sm);
   pointer-events: none; animation: fade .6s ease .5s both;
@@ -780,7 +780,7 @@ body:has(.kpanel.folded:not([hidden])) .msearch { left: calc(max(16px, env(safe-
 /* ---------- 화면 전환 (View Transitions, 패널 범위) ----------
    패널 바탕은 그대로 두고 안쪽 화면(pane)만 밀고 당김. iOS 내비게이션처럼 앞으로는 오른쪽에서 들어오고 이전 화면은 왼쪽으로 살짝 물러남 */
 .view { view-transition-name: pane; }
-.panel[data-vt] .view > .pane { animation: none; } /* 전환 중엔 CSS 등장 효과 끔 (둘이 겹치지 않게) */
+.vt .view > .pane, .vt .dphoto, .vt .meter i, .vt .rows .bar i { animation: none; } /* 전환이 되면 패널 안 등장 효과는 끔: 찍힌 화면과 어긋나 끝에 툭 튀지 않게 */
 .dhead h2:focus { outline: none; }
 .panel::view-transition-group(*) { animation-duration: .46s; animation-timing-function: var(--ease); }
 .panel::view-transition-old(hero), .panel::view-transition-new(hero) { height: 100%; width: auto; } /* 글자 크기가 달라도 늘어나지 않게 */
