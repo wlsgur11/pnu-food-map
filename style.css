@@ -453,7 +453,7 @@ h1 {
 .mine { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; background: var(--wash); font-size: 12.5px; font-weight: 700; }
 .mine .pick button { width: 26px; height: 26px; }
 
-/* 연구동 표시 */
+/* 교육원 표시 */
 .stn.lab { border-color: var(--ink); }
 .stn.lab b { background: var(--ink); font-family: var(--font); font-size: 10.5px; }
 

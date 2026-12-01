@@ -26,7 +26,7 @@ const STATIONS = [
   { name: '부산대역', lng: 129.08936, lat: 35.22964 },
   { name: '장전역', lng: 129.08810, lat: 35.23821 },
 ];
-const LAB = { name: '연구동', lng: 129.0769375, lat: 35.2358358 }; // 부산대 과학기술연구동. 시간 기준점
+const LAB = { name: '교육원', lng: 129.0769375, lat: 35.2358358 }; // 교육원 (부산대 과학기술연구동). 시간 기준점
 const PRICES = ['~8천', '8천~1.2만', '1.2만~2만', '2만+'];
 const PARTY = ['2인', '3인', '둘 다 좋음'];
 const TAGS = ['2인분부터', '웨이팅', '좌석 넉넉', '가성비', '늦게까지', '포장'];
@@ -47,13 +47,13 @@ function meters(a1, o1, a2, o2) {
   const x = Math.sin((a2 - a1) * r / 2) ** 2 + Math.cos(a1 * r) * Math.cos(a2 * r) * Math.sin((o2 - o1) * r / 2) ** 2;
   return 2 * 6371000 * Math.asin(Math.sqrt(x));
 }
-// 연구동에서 걸어서 몇 분: OSM 도보 길로 미리 계산한 값(tools/walk_times.py).
+// 교육원에서 걸어서 몇 분: OSM 도보 길로 미리 계산한 값(tools/walk_times.py).
 // 공공데이터에 없는 곳은 같은 건물 좌표의 값을 쓰고, 그것도 없으면 직선거리 x1.4 / 분속 75m 어림
 function labMin(p) {
   const w = pubOf(p)?.extra?.w ?? S.wByCoord.get(`${p.lat},${p.lng}`);
   return w || Math.max(1, Math.round(meters(p.lat, p.lng, LAB.lat, LAB.lng) * 1.4 / 75));
 }
-const walk = p => `연구동 ${labMin(p)}분`;
+const walk = p => `교육원 ${labMin(p)}분`;
 const avg = p => {
   const v = Object.values(p.ratings || {}).map(r => r.score).filter(Boolean);
   return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
@@ -71,7 +71,7 @@ const S = {
   pub: [],
   pubById: new Map(),
   links: new Map(), // 가게 ref -> 카카오 장소 id
-  wByCoord: new Map(), // 좌표 -> 연구동 도보 분 (같은 건물에 있는 우리 기록용)
+  wByCoord: new Map(), // 좌표 -> 교육원 도보 분 (같은 건물에 있는 우리 기록용)
   kk: new Map(), // 공공데이터 id -> { leaf: 카카오 분류(대표 메뉴), id }. 메모리에만 (카카오 규정: 검색 결과 저장 금지)
   kkState: 'idle', // idle | loading | done | off
   course: null, // 보고 있는 코스 id
@@ -289,7 +289,7 @@ const COURSES = [
   { id: 'sweet', t: '디저트 카페 순례', d: '디저트카페, 베이커리, 떡, 빙수', fit: has(/디저트|베이커리|제과|떡|아이스크림|빙수|도넛|케이크/) },
   { id: 'clean', t: '위생등급 받은 집', d: '부산시 위생등급 지정 업소', fit: p => !!pubOf(p)?.extra?.hygiene },
   { id: 'metro', t: '1호선이 추천한 집', d: '부산교통공사 역주변 맛집', fit: p => !!pubOf(p)?.extra?.metro },
-  { id: 'near', t: '연구동에서 가까운 집', d: '과학기술연구동에서 걸어서 가까운 순', fit: () => true, score: p => (isDone(p) ? 100 : 0) - labMin(p) },
+  { id: 'near', t: '교육원에서 가까운 집', d: '교육원(과학기술연구동)에서 걸어서 가까운 순', fit: () => true, score: p => (isDone(p) ? 100 : 0) - labMin(p) },
 ];
 const isDone = p => !p.pub && p.status === 'done';
 // 고르는 순서: 이미 간 곳(진행도) > 우리 기록 > 위생등급, 1호선 추천 > 역에서 가까움
@@ -565,7 +565,7 @@ function setupLayers() {
   }
   const lab = document.createElement('div');
   lab.className = 'stn lab';
-  lab.innerHTML = '<b>연</b>과학기술연구동 (시간 기준)';
+  lab.innerHTML = '<b>교</b>교육원 (시간 기준)';
   new maplibregl.Marker({ element: lab, anchor: 'left', offset: [-11, 0] }).setLngLat([LAB.lng, LAB.lat]).addTo(map);
 }
 
