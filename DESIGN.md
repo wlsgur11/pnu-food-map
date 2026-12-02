@@ -33,70 +33,70 @@ colors:
   map-water: "#c3d6e2"
 typography:
   numeral:
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Apple SD Gothic Neo', 'SUIT Variable', 'Malgun Gothic', sans-serif"
+    fontFamily: "'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
     fontSize: "48px"
     fontWeight: 800
     lineHeight: 0.9
     letterSpacing: "-0.045em"
     fontFeature: "tnum"
   display:
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Apple SD Gothic Neo', 'SUIT Variable', 'Malgun Gothic', sans-serif"
+    fontFamily: "'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
     fontSize: "32px"
     fontWeight: 800
     lineHeight: 1.1
     letterSpacing: "-0.03em"
   headline:
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Apple SD Gothic Neo', 'SUIT Variable', 'Malgun Gothic', sans-serif"
+    fontFamily: "'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
     fontSize: "30px"
     fontWeight: 800
     lineHeight: 1.12
     letterSpacing: "-0.03em"
   stat:
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Apple SD Gothic Neo', 'SUIT Variable', 'Malgun Gothic', sans-serif"
+    fontFamily: "'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
     fontSize: "26px"
     fontWeight: 800
     lineHeight: 1.1
     letterSpacing: "-0.03em"
     fontFeature: "tnum"
   kpi:
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Apple SD Gothic Neo', 'SUIT Variable', 'Malgun Gothic', sans-serif"
+    fontFamily: "'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
     fontSize: "20px"
     fontWeight: 700
     lineHeight: 1.2
     letterSpacing: "-0.02em"
     fontFeature: "tnum"
   cta:
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Apple SD Gothic Neo', 'SUIT Variable', 'Malgun Gothic', sans-serif"
+    fontFamily: "'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
     fontSize: "19px"
     fontWeight: 700
   title:
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Apple SD Gothic Neo', 'SUIT Variable', 'Malgun Gothic', sans-serif"
+    fontFamily: "'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
     fontSize: "15px"
     fontWeight: 600
     letterSpacing: "-0.01em"
   button:
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Apple SD Gothic Neo', 'SUIT Variable', 'Malgun Gothic', sans-serif"
+    fontFamily: "'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
     fontSize: "15px"
     fontWeight: 600
   body:
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Apple SD Gothic Neo', 'SUIT Variable', 'Malgun Gothic', sans-serif"
+    fontFamily: "'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
     fontSize: "14px"
     fontWeight: 400
     lineHeight: 1.5
   label-lg:
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Apple SD Gothic Neo', 'SUIT Variable', 'Malgun Gothic', sans-serif"
+    fontFamily: "'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
     fontSize: "13.5px"
     fontWeight: 600
   label:
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Apple SD Gothic Neo', 'SUIT Variable', 'Malgun Gothic', sans-serif"
+    fontFamily: "'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
     fontSize: "13px"
     fontWeight: 600
   caption:
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Apple SD Gothic Neo', 'SUIT Variable', 'Malgun Gothic', sans-serif"
+    fontFamily: "'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
     fontSize: "12.5px"
     fontWeight: 400
   micro:
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Apple SD Gothic Neo', 'SUIT Variable', 'Malgun Gothic', sans-serif"
+    fontFamily: "'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
     fontSize: "11.5px"
     fontWeight: 500
   mono:
@@ -368,11 +368,11 @@ components:
 
 ## Typography
 
-**Display Font:** 시스템 SF 스택(-apple-system, SF Pro Text, Apple SD Gothic Neo), 없으면 SUIT Variable, 그다음 Malgun Gothic
+**Display Font:** Pretendard Variable (토스, iOS 느낌의 한글 UI 글꼴, jsDelivr), 못 받으면 애플 기기 시스템 글꼴(-apple-system, Apple SD Gothic Neo), 그다음 Malgun Gothic
 **Body Font:** 같은 스택
 **Label/Mono Font:** 초대 링크만 ui-monospace(SF Mono, Consolas)
 
-**Character:** 한 벌로 끝냄. 위계는 굵기(400~800), 크기, 큰 글자의 좁은 자간(-0.02em ~ -0.045em)으로만. 숫자는 body 전체 `tabular-nums`. 지도 라벨은 MapLibre 글꼴(Noto Sans), 한글 글리프는 SUIT Variable.
+**Character:** 한 벌로 끝냄. 위계는 굵기(400~800), 크기, 큰 글자의 좁은 자간(-0.02em ~ -0.045em)으로만. 숫자는 body 전체 `tabular-nums`. 지도 라벨은 MapLibre 글꼴(Noto Sans), 한글 글리프는 Pretendard Variable.
 
 ### Hierarchy
 - **Numeral** (800, 48px, 0.9, 폰 40px): 걸어서 몇 분. `line1-orange`. 뒤 "분" 19px 700. 화면에서 제일 큰 글자는 이 숫자.

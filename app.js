@@ -10,17 +10,9 @@ const SUPABASE_KEY = 'sb_publishable_MHlSRAh9GN-5mJju-QmnYw_uTJ6H09u';
 const KAKAO_KEY = '708da03c33f8017e205e4429d2b50492';
 
 const CATS = [
-  { k: '한식', c: '#d4492f' },
-  { k: '중식', c: '#d39b00' },
-  { k: '일식', c: '#2d6cb0' },
-  { k: '양식', c: '#2f8a5b' },
-  { k: '아시안', c: '#0f9294' },
-  { k: '분식', c: '#e0557f' },
-  { k: '간식', c: '#a0693a' },
-  { k: '디저트', c: '#8557c4' },
-  { k: '술집', c: '#4b5a75' },
+  { k: '한식' }, { k: '중식' }, { k: '일식' }, { k: '양식' }, { k: '아시안' },
+  { k: '분식' }, { k: '간식' }, { k: '디저트' }, { k: '술집' },
 ];
-const COLOR = Object.fromEntries(CATS.map(c => [c.k, c.c]));
 const STATIONS = [
   { name: '부산대역', lng: 129.08936, lat: 35.22964 },
   { name: '장전역', lng: 129.08810, lat: 35.23821 },
@@ -411,7 +403,7 @@ const map = new maplibregl.Map({
   pitchWithRotate: false,
   touchPitch: false,
   attributionControl: { compact: true },
-  localIdeographFontFamily: "'SUIT Variable', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif",
+  localIdeographFontFamily: "'Pretendard Variable', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif",
 });
 map.touchZoomRotate.disableRotation();
 map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
@@ -736,7 +728,6 @@ function syncPins() {
     m.setLngLat([p.lng, p.lat]);
     const el = m.getElement();
     const b = el.firstElementChild;
-    b.style.setProperty('--c', COLOR[p.cat] || '#555');
     b.firstElementChild.textContent = (p.cat || '?')[0];
     b.setAttribute('aria-label', p.name);
     b.classList.toggle('want', p.status === 'want');
@@ -856,8 +847,10 @@ function refresh() {
   if (booted) { syncPins(); syncDots(); }
 }
 
+const placeUrl = key => `${location.origin}${location.pathname}#place=${encodeURIComponent(key)}`;
 function go(v) {
   S.view = panel.dataset.view = v; // 첫 화면(list)이 아니면 위 제목, 숫자 줄을 숨김 (style.css)
+  if (v !== 'detail' && location.hash.startsWith('#place=')) history.replaceState(null, '', location.pathname + location.search);
   if (v !== 'form') { dropDraftPin(); S.draft = null; }
   if (v === 'list' || v === 'form' || v === 'course') { S.sel = null; showRing(null); if (booted) paintFloor(); }
   if (v === 'list' || v === 'form' || v === 'settings') { S.course = null; clearCoursePins(); }
@@ -896,10 +889,9 @@ function renderListShell() {
   }
   view.innerHTML = `<div class="pane">${tabs}
     <div class="filters">
-      <div class="ratio${S.cats.size ? ' some' : ''}" aria-hidden="true">${CATS.map(c => `<i class="${S.cats.has(c.k) ? 'on' : ''}" style="--c:${c.c};flex-grow:${n[c.k] || 0}"></i>`).join('')}</div>
       <div class="chips">
         <button type="button" class="chip${S.cats.size ? '' : ' on'}" data-cat="">전체</button>
-        ${CATS.map(c => `<button type="button" class="chip${S.cats.has(c.k) ? ' on' : ''}" data-cat="${c.k}" style="--c:${c.c}" aria-pressed="${S.cats.has(c.k)}"><i></i>${c.k}<em>${n[c.k] || 0}</em></button>`).join('')}
+        ${CATS.map(c => `<button type="button" class="chip${S.cats.has(c.k) ? ' on' : ''}" data-cat="${c.k}" aria-pressed="${S.cats.has(c.k)}">${c.k}<em>${n[c.k] || 0}</em></button>`).join('')}
       </div>
       <label class="search"><input id="q" type="search" placeholder="가게, 메뉴 검색" value="${esc(S.q)}" autocomplete="off" aria-label="검색"></label>
     </div>
@@ -950,7 +942,7 @@ function renderList() {
     if (p.pub) {
       const flag = p.extra?.metro ? '<small class="flag">역 추천</small>' : p.extra?.hygiene ? '<small class="flag">위생</small>' : '';
       return `<li style="--i:${i}"><button type="button" class="item${on}" data-id="${esc(keyOf(p))}">
-        <i class="sq" style="--c:${COLOR[p.cat] || '#999'}"></i>
+        <i class="sq"></i>
         <span class="nm">${esc(p.name)} <small>(${esc(summary(p))})</small></span>
         <span class="meta">${esc(p.cat)} | ${esc(walk(p))}</span>
         <span class="side">${flag}</span>
@@ -960,7 +952,7 @@ function renderList() {
     const n = nRev(p);
     const notes = notesOf(p);
     return `<li style="--i:${i}"><button type="button" class="item ours${on}" data-id="${esc(p.id)}">
-      <span class="rank${p.status === 'want' ? ' hollow' : ''}" style="--c:${COLOR[p.cat] || '#999'}">${i + 1}</span>
+      <span class="rank${p.status === 'want' ? ' hollow' : ''}">${i + 1}</span>
       <span class="nm">${esc(p.name)}${p.menu ? ` <small>(${esc(p.menu)})</small>` : ''}</span>
       <span class="meta">${esc(p.cat)} | ${esc(walk(p))}${n ? ` | 리뷰 ${n}` : ''}${p.status === 'want' ? ' | 가볼 곳' : ''}</span>
       ${notes ? `<span class="sum">${esc(notes)}</span>` : ''}
@@ -981,7 +973,7 @@ function coursesHTML() {
         <span class="c-t">${c.t}</span>
         <span class="c-p">${clear ? '클리어' : `${done}/${items.length}`}</span>
         <span class="c-d">${c.d}</span>
-        <span class="c-stamps">${items.map(p => `<i class="${isDone(p) ? 'on' : ''}" style="--c:${COLOR[p.cat] || '#999'}"></i>`).join('') || '<em>아직 없음</em>'}</span>
+        <span class="c-stamps">${items.map(p => `<i class="${isDone(p) ? 'on' : ''}"></i>`).join('') || '<em>아직 없음</em>'}</span>
       </button>`;
     }).join('')}
   </div>`;
@@ -997,7 +989,7 @@ function showCoursePins(items) {
     const el = document.createElement('div');
     el.className = 'cpin-wrap';
     el.style.zIndex = 4; // 우리 기록 핀보다 위
-    el.innerHTML = `<button type="button" class="cpin${isDone(p) ? ' done' : ''}" style="--c:${COLOR[p.cat] || '#555'};animation-delay:${i * 70}ms">${i + 1}</button><span class="cpin-name">${esc(p.name)}<small>${esc(summary(p))}</small></span>`;
+    el.innerHTML = `<button type="button" class="cpin${isDone(p) ? ' done' : ''}" style="animation-delay:${i * 70}ms">${i + 1}</button><span class="cpin-name">${esc(p.name)}<small>${esc(summary(p))}</small></span>`;
     el.addEventListener('click', ev => { ev.stopPropagation(); hideTip(); select(keyOf(p)); });
     el.addEventListener('mouseenter', () => { const r = el.getBoundingClientRect(); showTip(p, r.right - 6, r.top - 4); });
     el.addEventListener('mouseleave', hideTip);
@@ -1027,7 +1019,7 @@ function renderCourse(fit = true) {
       const tags = [walk(p), pub?.extra?.hygiene && '위생등급', pub?.extra?.metro && '1호선 추천', a && `우리 ${a.toFixed(1)}`].filter(Boolean).join(' | ');
       return `${head}<li style="--i:${i}" class="${isDone(p) ? 'done' : ''}${S.justStamped === k ? ' just' : ''}">
         <button type="button" class="item ours" data-id="${esc(k)}">
-          <span class="rank${isDone(p) ? '' : ' hollow'}" style="--c:${COLOR[p.cat] || '#999'}">${i + 1}</span>
+          <span class="rank${isDone(p) ? '' : ' hollow'}">${i + 1}</span>
           <span class="nm">${esc(p.name)} <small>(${esc(summary(p))})</small></span>
           <span class="meta">${esc(tags)}</span>
         </button>
@@ -1157,7 +1149,7 @@ function celebrate(title) {
   el.className = 'burst';
   el.innerHTML = `<p><small>코스 클리어</small>${esc(title)}</p>${Array.from({ length: 18 }, (_, i) => {
     const a = (i / 18) * Math.PI * 2;
-    return `<i style="--x:${Math.round(Math.cos(a) * (120 + (i % 3) * 40))}px;--y:${Math.round(Math.sin(a) * (90 + (i % 4) * 30))}px;--c:${CATS[i % CATS.length].c}"></i>`;
+    return `<i style="--x:${Math.round(Math.cos(a) * (120 + (i % 3) * 40))}px;--y:${Math.round(Math.sin(a) * (90 + (i % 4) * 30))}px"></i>`;
   }).join('')}`;
   document.body.append(el);
   setTimeout(() => el.remove(), 2600);
@@ -1186,9 +1178,9 @@ function statsHTML() {
     <h3>사람별</h3>
     ${Object.keys(people).length ? `<ul class="rows">${Object.entries(people).map(([who, v]) => `<li><span>${esc(who)}</span><span class="bar"><i style="width:${(mean(v) / 5) * 100}%"></i></span><b>${mean(v).toFixed(2)}</b><em>${v.length}곳</em></li>`).join('')}</ul>` : '<p class="hint">평점 남기면 누가 더 짜게 주는지 보임</p>'}
     <h3>분류별 (가본 곳)</h3>
-    ${byCat.length ? `<ul class="rows">${byCat.map(x => `<li><span><i class="dot" style="--c:${x.c}"></i>${x.k}</span><span class="bar"><i style="width:${(x.n / maxN) * 100}%;--c:${x.c}"></i></span><b>${x.a ? x.a.toFixed(1) : '-'}</b><em>${x.n}곳</em></li>`).join('')}</ul>` : '<p class="hint">가본 곳 기록하면 채워짐</p>'}
+    ${byCat.length ? `<ul class="rows">${byCat.map(x => `<li><span>${x.k}</span><span class="bar"><i style="width:${(x.n / maxN) * 100}%"></i></span><b>${x.a ? x.a.toFixed(1) : '-'}</b><em>${x.n}곳</em></li>`).join('')}</ul>` : '<p class="hint">가본 곳 기록하면 채워짐</p>'}
     <h3>우리 평점 상위</h3>
-    ${top.length ? `<ol class="top">${top.map(p => `<li><button type="button" class="item" data-id="${esc(p.id)}"><i class="sq" style="--c:${COLOR[p.cat]}"></i><span class="nm">${esc(p.name)}</span><span class="meta">${esc(p.cat)} | ${esc(walk(p))}</span><span class="side"><b>${avg(p).toFixed(1)}</b></span></button></li>`).join('')}</ol>` : '<p class="hint">아직 없음</p>'}
+    ${top.length ? `<ol class="top">${top.map(p => `<li><button type="button" class="item" data-id="${esc(p.id)}"><i class="sq"></i><span class="nm">${esc(p.name)}</span><span class="meta">${esc(p.cat)} | ${esc(walk(p))}</span><span class="side"><b>${avg(p).toFixed(1)}</b></span></button></li>`).join('')}</ol>` : '<p class="hint">아직 없음</p>'}
     <h3>주변 공공데이터</h3>
     <dl class="big small">
       <div><dt>음식점</dt><dd>${fmt(S.pub.length)}</dd></div>
@@ -1285,9 +1277,9 @@ function renderDetail() {
   if (wide) { S.sub = 'info'; const k0 = keyOf(p); later(() => { if (S.view === 'detail' && S.sel === k0) openKakao(p); }); }
   const k = S.sub === 'kakao';
   view.innerHTML = `<div class="pane">
-    <div class="topbar"><button type="button" class="back" data-act="back"><span aria-hidden="true"></span>${S.course ? '코스' : '목록'}</button><span>${p.pub ? '공공데이터' : p.status === 'want' ? '가볼 곳' : '가봄'}</span></div>
+    <div class="topbar"><button type="button" class="back" data-act="back"><span aria-hidden="true"></span>${S.course ? '코스' : '목록'}</button><span class="top-r">${p.pub ? '공공데이터' : p.status === 'want' ? '가볼 곳' : '가봄'}<button type="button" class="share" data-act="share" aria-label="${esc(p.name)} 링크 공유"><span class="icon" aria-hidden="true" style="--i:var(--i-share)"></span></button></span></div>
     <header class="dhead">
-      <p class="cat" style="--c:${COLOR[p.cat] || '#999'}"><i></i>${esc(p.cat)}${p.pub ? ` | ${esc(p.sub)}` : ''}</p>
+      <p class="cat">${esc(p.cat)}${p.pub ? ` | ${esc(p.sub)}` : ''}</p>
       <h2 tabindex="-1">${esc(p.name)}${isDone(p) ? '<span class="cleared">도장</span>' : ''}</h2>
       <p class="sumline">${esc(summary(p))}</p>
       <p class="walkbig" title="OSM 도보 길 기준"><b>${labMin(p)}<em>분</em></b><small>교육원에서 걸어서</small></p>
@@ -1341,7 +1333,7 @@ async function mountKakao(p) {
 const radios = (name, opts, cur, color) =>
   `<div class="seg">${opts.map(o => {
     const [v, t] = Array.isArray(o) ? o : [o, o];
-    return `<label><input type="radio" name="${name}" value="${esc(v)}"${String(cur) === String(v) ? ' checked' : ''}><span${color ? ` style="--c:${COLOR[v]}"` : ''}>${color ? '<i></i>' : ''}${esc(t)}</span></label>`;
+    return `<label><input type="radio" name="${name}" value="${esc(v)}"${String(cur) === String(v) ? ' checked' : ''}><span>${esc(t)}</span></label>`;
   }).join('')}</div>`;
 
 function renderForm() {
@@ -1351,7 +1343,7 @@ function renderForm() {
     <div class="topbar"><button type="button" class="back" data-act="cancel"><span aria-hidden="true"></span>취소</button><span>${d.id ? '수정' : '새 맛집'}</span></div>
     <div class="scroll"><form class="form" id="f" novalidate>
       <label><span class="lbl">이름</span><input type="text" id="f-name" name="name" value="${esc(d.name)}" required maxlength="40" autocomplete="off"></label>
-      <fieldset><legend>분류</legend>${radios('cat', CATS.map(c => c.k), d.cat, true)}</fieldset>
+      <fieldset><legend>분류</legend>${radios('cat', CATS.map(c => c.k), d.cat)}</fieldset>
       <fieldset><legend>상태</legend>${radios('status', [['done', '가봄'], ['want', '가볼 곳']], d.status)}</fieldset>
       <fieldset><legend>위치</legend><p class="hint" id="f-pos">지도 클릭 또는 핀 끌기 | <b>${esc(walk(d))}</b></p></fieldset>
       <label><span class="lbl">추천 메뉴</span><input type="text" id="f-menu" name="menu" value="${esc(d.menu)}" maxlength="40" autocomplete="off"></label>
@@ -1509,6 +1501,7 @@ function selectNow(key) {
   if (S.sel !== key) S.sub = 'info';
   S.sel = key;
   S.view = panel.dataset.view = 'detail';
+  history.replaceState(null, '', placeUrl(key)); // 주소창 그대로 보내도 이 가게가 열림
   renderDetail();
   showRing(p);
   paintFloor();
@@ -1604,6 +1597,7 @@ view.addEventListener('click', async e => {
     case 'photo-del':
       try { await rpc('save_photo', { _place_id: p.id, _who: S.who, _data: null }); await load(); toast('사진 지움'); } catch (x) { toast(x.message, true); }
       break;
+    case 'share': sharePlace(p); break;
     case 'logout':
       S.pass = null; store.set('pass', null);
       toast('연결 끊음'); go('list');
@@ -1662,7 +1656,7 @@ function searchAll(q) {
 mq.addEventListener('input', () => {
   const q = mq.value.trim();
   const found = searchAll(q);
-  mres.innerHTML = found.map(p => `<li><button type="button" data-k="${esc(keyOf(p))}"><i style="--c:${COLOR[p.cat] || '#999'}"></i><b>${esc(p.name)}${p.pub ? '' : '<em>우리</em>'}</b><small>${esc(summary(p))} | 교육원 ${labMin(p)}분</small></button></li>`).join('')
+  mres.innerHTML = found.map(p => `<li><button type="button" data-k="${esc(keyOf(p))}"><b>${esc(p.name)}${p.pub ? '' : '<em>우리</em>'}</b><small>${esc(summary(p))} | 교육원 ${labMin(p)}분</small></button></li>`).join('')
     || '<li class="none">찾는 가게 없음</li>';
   mres.hidden = !q;
 });
@@ -1679,6 +1673,17 @@ mres.addEventListener('click', e => {
   if (S.view === 'form') go('list');
   select(b.dataset.k);
 });
+
+// 가게 링크 공유: 폰(터치)은 공유 시트, 아니면 클립보드
+async function sharePlace(p) {
+  const url = placeUrl(keyOf(p));
+  if (navigator.share && matchMedia('(hover: none)').matches) {
+    try { await navigator.share({ title: p.name, text: `${p.name} | 부산대 밥지도`, url }); return; }
+    catch (x) { if (x.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(url); toast('링크 복사됨. 카톡에 붙여넣기'); }
+  catch { prompt('이 링크를 복사해서 보내기', url); }
+}
 
 /* 폰 시트 */
 function sheet(s) { panel.dataset.sheet = s; }
@@ -1699,6 +1704,7 @@ function toast(msg, bad) {
 requestAnimationFrame(() => document.body.classList.add('ready'));
 // 초대 링크(#invite=키): 키만 챙기고 주소창에서 바로 지움
 const invite = location.hash.match(/^#invite=(.+)$/);
+const placeLink = location.hash.match(/^#place=(.+)$/)?.[1];
 if (invite) {
   S.invite = decodeURIComponent(invite[1]);
   history.replaceState(null, '', location.pathname + location.search);
@@ -1735,6 +1741,8 @@ refresh();
   bldLoad.then(() => S.bld && addBuildings());
   subscribe();
   kakaoScan().catch(x => { console.warn(x); S.kkState = 'off'; });
+  const linked = placeLink && decodeURIComponent(placeLink);
+  if (linked && find(linked)) select(linked); // 공유 링크(#place=...)로 들어오면 그 가게부터
   if (!S.sel) map.fitBounds([[129.0762, 35.2262], [129.0935, 35.2405]], { padding: pad(), duration: REDUCE ? 0 : 1800, easing: t => 1 - Math.pow(1 - t, 3) });
   if (S.view === 'list') renderList();
 })().catch(x => {
