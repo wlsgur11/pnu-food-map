@@ -279,25 +279,71 @@ function kakaoLeaf(c, name = '') {
   return !leaf || (i === 0 && GENERIC.has(leaf)) ? '' : leaf.replaceAll(',', ', ');
 }
 
-// 상가정보는 사업자 등록 주소라 이사 간 가게가 옛 주소에 남아 있음 (심취: 175m).
-// 같은 이름 카카오 장소가 이 동네에 딱 하나고 40~800m 떨어져 있으면 그 자리로 옮겨서 보여줌.
-// 메모리에만 (카카오 규정: 검색 결과 저장 금지). 체인점(같은 이름 여럿), 한 글자 이름, 카페/음식점이 엇갈리면 안 건드림
+// 상가정보는 사업자 등록 이름, 주소라 간판과 다르거나(하이바 = 청불) 이사 간 옛 주소(심취 175m)에 남은 곳이 많음.
+// 그래서 지도의 주변 가게는 카카오맵 장소(지금 간판 이름, 자리)로 보여주고, 짝 공공데이터의 도보 분, 층, 위생등급, 1호선 추천을 붙임.
+// 카카오에 없는 공공데이터 가게(문 닫았거나 등록 이름만 남은 곳)는 지도에서 빼고 S.pubById 에만 남김 (우리 기록 연결, 옛 공유 링크용).
+// 메모리에만 (카카오 규정: 검색 결과 저장 금지). 우리 기록으로 저장할 땐 공공데이터 좌표(p.src)만 씀
 const baseName = s => normName(s).replace(/(부산대학교|부산대|장전동|장전|부산)(정문|북문|본|직영)?점$/, '').replace(/(본점|직영점)$/, '');
-function relocate(ks) {
-  const kn = new Map(), pn = new Map();
-  for (const k of ks) { const n = baseName(k.place_name); kn.set(n, [...(kn.get(n) || []), k]); }
-  for (const p of S.pub) { const n = baseName(p.name); pn.set(n, [...(pn.get(n) || []), p]); }
-  for (const [n, ps] of pn) {
-    const k = kn.get(n)?.length === 1 && kn.get(n)[0];
-    if (n.length < 2 || ps.length !== 1 || !k) continue;
-    const p = ps[0];
-    const d = meters(p.lat, p.lng, +k.y, +k.x);
-    if (d <= 40 || d > 800 || (p.cat === '디저트') !== (k.category_group_code === 'CE7')) continue;
-    p.moved = { d: Math.round(d), addr: p.addr, lng: p.lng, lat: p.lat };
-    Object.assign(p, { lng: +k.x, lat: +k.y, addr: (k.road_address_name || '').replace(/^부산 금정구 /, '') || p.addr, floor: '' });
-    delete p.extra.w; // 걸어서 몇 분은 새 자리 기준으로 다시 어림
-    delete p.fz; // 3D 층 블록도 새 건물 기준으로
+const KCAT = { 한식: '한식', 중식: '중식', 일식: '일식', 양식: '양식', 아시아음식: '아시안', 분식: '분식', 술집: '술집', 치킨: '간식', 패스트푸드: '간식', 도시락: '분식', 간식: '디저트', 카페: '디저트' };
+function adoptKakao(ks) {
+  const pubs = S.pub;
+  const cellKey = (a, o) => `${Math.round(a / 0.001)},${Math.round(o / 0.001)}`; // 약 100m 칸, 이웃 칸까지만 비교
+  const grid = new Map();
+  for (const p of pubs) { const c = cellKey(p.lat, p.lng); grid.set(c, [...(grid.get(c) || []), p]); }
+  const around = (lat, lng) => {
+    const [ci, cj] = cellKey(lat, lng).split(',').map(Number), out = [];
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) out.push(...(grid.get(`${ci + i},${cj + j}`) || []));
+    return out;
+  };
+  // 1) 이름 겹치고 80m 안: 가까운 짝부터 1:1
+  const cand = [];
+  for (const k of ks) {
+    const n = normName(k.place_name);
+    for (const p of around(+k.y, +k.x)) {
+      const pn = normName(p.name);
+      if (!(pn.includes(n) || n.includes(pn) || (n.length >= 3 && pn.slice(0, 3) === n.slice(0, 3)))) continue;
+      const d = meters(+k.y, +k.x, p.lat, p.lng);
+      if (d <= 80) cand.push([d, k, p]);
+    }
   }
+  const pOfK = new Map(), used = new Set();
+  const pair = (k, p) => { pOfK.set(k.id, p); used.add(p.id); };
+  cand.sort((a, b) => a[0] - b[0]).forEach(([, k, p]) => pOfK.has(k.id) || used.has(p.id) || pair(k, p));
+  // 2) 이사 간 가게: 같은 이름이 동네에 양쪽 다 하나뿐이면 800m 까지 (체인점, 한 글자 이름, 카페/음식점 엇갈림은 안 짝지음)
+  const by = (xs, f) => xs.reduce((m, x) => m.set(f(x), [...(m.get(f(x)) || []), x]), new Map());
+  const kn = by(ks, k => baseName(k.place_name));
+  for (const [n, ps] of by(pubs, p => baseName(p.name))) {
+    const k = kn.get(n)?.length === 1 && kn.get(n)[0], p = ps[0];
+    if (n.length < 2 || ps.length !== 1 || !k || pOfK.has(k.id) || used.has(p.id)) continue;
+    if (meters(p.lat, p.lng, +k.y, +k.x) <= 800 && (p.cat === '디저트') === (k.category_group_code === 'CE7')) pair(k, p);
+  }
+  S.pub = ks.map(k => {
+    const lng = +k.x, lat = +k.y, leaf = kakaoLeaf(k.category_name, k.place_name);
+    const road = (k.road_address_name || k.address_name || '').replace(/^부산 금정구 /, '');
+    const p = pOfK.get(k.id);
+    let q;
+    if (p) {
+      q = { ...p, name: k.place_name, lng, lat, src: { lng: p.lng, lat: p.lat, addr: p.addr }, extra: { ...p.extra } };
+      const d = meters(p.lat, p.lng, lat, lng);
+      if (d > 40) { // 옛 주소: 걸어서 몇 분, 층은 새 자리 기준으로 다시
+        q.moved = { d: Math.round(d), addr: p.addr, lng: p.lng, lat: p.lat };
+        Object.assign(q, { addr: road || p.addr, floor: '' });
+        delete q.extra.w;
+      }
+    } else {
+      // 카카오에만 있는 곳: 30m 안 가장 가까운 공공데이터 가게(대개 같은 건물)의 좌표, 도보 분을 빌림
+      const n = around(lat, lng).map(x => [meters(lat, lng, x.lat, x.lng), x]).filter(([d]) => d <= 30).sort((a, b) => a[0] - b[0])[0]?.[1];
+      q = {
+        id: 'k' + k.id, kakao: true, pub: true, name: k.place_name, cat: KCAT[k.category_name.split(' > ')[1]] || '한식', sub: leaf,
+        lng, lat, addr: road, floor: '', extra: n?.extra.w ? { w: n.extra.w } : {}, src: n && { lng: n.lng, lat: n.lat, addr: n.addr },
+      };
+    }
+    delete q.fz;
+    S.pubById.set(q.id, q);
+    S.kk.set(q.id, { leaf, id: k.id });
+    S.links.set(q.id, k.id); // 오른쪽 카카오 패널도 지도에 보이는 이 장소로
+    return q;
+  });
   spread();
 }
 
@@ -324,26 +370,7 @@ async function kakaoScan() {
   try {
     await Promise.all(['FD6', 'CE7'].map(c => cell(c, [129.0790, 35.2255], [129.0945, 35.2425], 0)));
   } catch (x) { console.warn(x); S.kkState = 'off'; return; }
-  relocate([...found.values()]);
-  // 공공데이터 가게와 짝짓기: 80m 안, 이름 겹침. 110m 칸으로 묶어서 근처만 비교
-  const cellKey = (a, o) => `${Math.round(a / 0.001)},${Math.round(o / 0.001)}`;
-  const grid = new Map();
-  for (const p of S.pub) { const k = cellKey(p.lat, p.lng); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(p); }
-  for (const k of found.values()) {
-    const lat = +k.y, lng = +k.x, n = normName(k.place_name);
-    let best = null, bd = 80;
-    const [ci, cj] = cellKey(lat, lng).split(',').map(Number);
-    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const p of grid.get(`${ci + i},${cj + j}`) || []) {
-      const pn = normName(p.name);
-      if (!(pn.includes(n) || n.includes(pn) || (n.length >= 3 && pn.slice(0, 3) === n.slice(0, 3)))) continue;
-      const d = meters(lat, lng, p.lat, p.lng);
-      if (d < bd) { bd = d; best = p; }
-    }
-    if (best && !S.kk.has(best.id)) {
-      S.kk.set(best.id, { leaf: kakaoLeaf(k.category_name, k.place_name), id: k.id });
-      if (!S.links.has(best.id)) S.links.set(best.id, k.id);
-    }
-  }
+  adoptKakao([...found.values()]);
   S.kkState = 'done';
   refresh();
 }
@@ -353,7 +380,7 @@ const pubOf = p => (p.pub ? p : S.pubById.get(p.publicId));
 function summary(p) {
   if (!p.pub && p.menu) return p.menu;
   const pub = pubOf(p);
-  return pub?.extra?.metro?.menu || (pub && S.kk.get(pub.id)?.leaf) || (pub ? pub.sub.replaceAll('/', ', ') : p.cat);
+  return pub?.extra?.metro?.menu || (pub && S.kk.get(pub.id)?.leaf) || (pub?.sub ? pub.sub.replaceAll('/', ', ') : p.cat);
 }
 
 /* ---------- 코스: 상황별 10곳씩, 도장깨기 ---------- */
@@ -1037,17 +1064,26 @@ function renderCourse(fit = true) {
 }
 
 // 도장 찍기: 공공데이터 가게면 우리 기록(가봄)으로 새로 넣고, 가볼 곳이면 가봄으로 바꿈
+// 주변 가게를 우리 기록으로: 좌표는 공공데이터(p.src, 짝 없으면 같은 건물 가게)만.
+// 그것도 없으면(카카오에만 있고 30m 안에 공공데이터 가게도 없음) 지도 가운데 핀을 사람이 맞춰서 저장
+const spotOf = p => p.src || (p.kakao ? null : p);
+function adoptDraft(p, status) {
+  const o = spotOf(p), c = map.getCenter();
+  startDraft({ name: p.name, cat: p.cat, status, lng: o?.lng ?? +c.lng.toFixed(6), lat: o?.lat ?? +c.lat.toFixed(6), addr: o?.addr || '', publicId: p.id, menu: p.extra?.metro?.menu || '', tags: [] });
+  if (!o) toast('핀을 가게 자리에 맞추고 저장');
+}
 async function stampPlace(key, btn) {
   if (!canWrite()) { toast('도장 찍으려면 먼저 연결'); go('settings'); return; }
   const p = find(key);
   if (!p || isDone(p)) return;
+  if (p.pub && !spotOf(p)) { adoptDraft(p, 'done'); return; }
   const before = S.course && courseItems(COURSES.find(x => x.id === S.course));
   if (btn) { btn.disabled = true; btn.textContent = '찍는 중'; }
   try {
     if (p.pub) {
       const id = 'pub' + p.id;
       await rpc('save_place', {
-        p: { id, name: p.name, cat: p.cat, status: 'done', lat: p.lat, lng: p.lng, addr: p.addr, menu: p.extra?.metro?.menu || '', price: '', party: '', tags: [], public_id: p.id },
+        p: { id, name: p.name, cat: p.cat, status: 'done', lat: spotOf(p).lat, lng: spotOf(p).lng, addr: spotOf(p).addr, menu: p.extra?.metro?.menu || '', price: '', party: '', tags: [], public_id: p.id },
         _who: S.who, _score: null, _note: '',
       });
       freshIds.add(id);
@@ -1187,7 +1223,7 @@ function statsHTML() {
       <div><dt>위생등급 지정</dt><dd>${hy}</dd></div>
       <div><dt>역 추천 맛집</dt><dd>${metro}</dd></div>
     </dl>
-    <p class="note">소상공인시장진흥공단 상가정보 ${esc(S.asOf)}, 부산광역시 위생등급 지정업소 2026.06, 부산교통공사 역주변 음식점 2022</p>
+    <p class="note">${S.kkState === 'done' ? '가게 이름, 위치는 카카오맵. ' : ''}소상공인시장진흥공단 상가정보 ${esc(S.asOf)}, 부산광역시 위생등급 지정업소 2026.06, 부산교통공사 역주변 음식점 2022</p>
   </section>`;
 }
 
@@ -1235,7 +1271,7 @@ function infoPub(p) {
       <button type="button" class="btn" data-act="adopt">가볼 곳에 추가</button>
     </div>
     <nav class="links"><a href="${kakaoSearch(p)}" target="_blank" rel="noopener">카카오맵 새 창</a><a href="${naver(p)}" target="_blank" rel="noopener">네이버지도</a></nav>
-    <p class="note">소상공인시장진흥공단 상가(상권)정보 ${esc(S.asOf)} 기준<br>그사이 문 닫았거나 이름 바뀌었을 수 있음</p>
+    <p class="note">${p.kakao || p.src ? `이름, 위치는 카카오맵 (열 때마다 새로 불러오고 저장 안 함)${p.src && !p.kakao ? `<br>도보 분, 층, 위생등급은 상가정보 ${esc(S.asOf)}` : ''}` : `소상공인시장진흥공단 상가(상권)정보 ${esc(S.asOf)} 기준<br>그사이 문 닫았거나 이름 바뀌었을 수 있음`}</p>
   </div>`;
 }
 
@@ -1277,9 +1313,9 @@ function renderDetail() {
   if (wide) { S.sub = 'info'; const k0 = keyOf(p); later(() => { if (S.view === 'detail' && S.sel === k0) openKakao(p); }); }
   const k = S.sub === 'kakao';
   view.innerHTML = `<div class="pane">
-    <div class="topbar"><button type="button" class="back" data-act="back"><span aria-hidden="true"></span>${S.course ? '코스' : '목록'}</button><span class="top-r">${p.pub ? '공공데이터' : p.status === 'want' ? '가볼 곳' : '가봄'}<button type="button" class="share" data-act="share" aria-label="${esc(p.name)} 링크 공유"><span class="icon" aria-hidden="true" style="--i:var(--i-share)"></span></button></span></div>
+    <div class="topbar"><button type="button" class="back" data-act="back"><span aria-hidden="true"></span>${S.course ? '코스' : '목록'}</button><span class="top-r">${p.pub ? '주변 가게' : p.status === 'want' ? '가볼 곳' : '가봄'}<button type="button" class="share" data-act="share" aria-label="${esc(p.name)} 링크 공유"><span class="icon" aria-hidden="true" style="--i:var(--i-share)"></span></button></span></div>
     <header class="dhead">
-      <p class="cat">${esc(p.cat)}${p.pub ? ` | ${esc(p.sub)}` : ''}</p>
+      <p class="cat">${esc(p.cat)}${p.pub && p.sub ? ` | ${esc(p.sub)}` : ''}</p>
       <h2 tabindex="-1">${esc(p.name)}${isDone(p) ? '<span class="cleared">도장</span>' : ''}</h2>
       <p class="sumline">${esc(summary(p))}</p>
       <p class="walkbig" title="OSM 도보 길 기준"><b>${labMin(p)}<em>분</em></b><small>교육원에서 걸어서</small></p>
@@ -1564,7 +1600,7 @@ view.addEventListener('click', async e => {
     case 'add': startDraft(); break;
     case 'settings': go('settings'); break;
     case 'adopt':
-      startDraft({ name: p.name, cat: p.cat, status: 'want', lng: p.lng, lat: p.lat, addr: p.addr, publicId: p.id, menu: p.extra?.metro?.menu || '', tags: [] });
+      adoptDraft(p, 'want');
       break;
     case 'edit':
       if (!canWrite()) { toast('수정하려면 먼저 연결 (공유 암호)'); go('settings'); break; }
@@ -1740,8 +1776,8 @@ refresh();
   booted = true;
   bldLoad.then(() => S.bld && addBuildings());
   subscribe();
-  kakaoScan().catch(x => { console.warn(x); S.kkState = 'off'; });
   const linked = placeLink && decodeURIComponent(placeLink);
+  kakaoScan().then(() => { if (linked && S.view !== 'detail' && find(linked)) select(linked); }).catch(x => { console.warn(x); S.kkState = 'off'; });
   if (linked && find(linked)) select(linked); // 공유 링크(#place=...)로 들어오면 그 가게부터
   if (!S.sel) map.fitBounds([[129.0762, 35.2262], [129.0935, 35.2405]], { padding: pad(), duration: REDUCE ? 0 : 1800, easing: t => 1 - Math.pow(1 - t, 3) });
   if (S.view === 'list') renderList();
